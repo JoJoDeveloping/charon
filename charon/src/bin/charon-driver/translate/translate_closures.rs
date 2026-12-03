@@ -375,7 +375,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let vimpl = callable_virtual_impl(self.frontend_state(), def, target_kind);
                 let Some(body) = vimpl.method_shim(self.frontend_state(), &vimpl.methods[0].def_id)
                 else {
-                    panic!("missing shim for function item or pointer")
+                    raise_error!(self, span, "missing shim for function item or pointer");
                 };
                 Ok(self.translate_body(span, body, &def.source_text(self.tcx)))
             }
@@ -470,7 +470,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let vimpl = callable_virtual_impl(self.frontend_state(), def, FnOnce);
                 let Some(body) = vimpl.method_shim(self.frontend_state(), &vimpl.methods[0].def_id)
                 else {
-                    panic!("missing shim for closure")
+                    raise_error!(self, span, "missing shim for closure");
                 };
                 let mut body = self.translate_body(span, body, &def.source_text(self.tcx));
                 if let Some(body) = body.as_unstructured_mut() {
