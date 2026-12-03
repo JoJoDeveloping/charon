@@ -1,5 +1,5 @@
 use itertools::Itertools;
-use rustc_middle::ty;
+use rustc_middle::ty::{self, TypeVisitableExt as _};
 use rustc_trait_elaboration::ItemId;
 
 use super::translate_ctx::*;
@@ -619,7 +619,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         item: &front::ItemRef<'tcx>,
     ) -> Result<PtrMetadata, Error> {
         // prepare the call to the method
-        use rustc_middle::ty;
         let tcx = self.t_ctx.tcx;
         let frontend_state = &self.frontend_state;
         let ty_env = frontend_state.typing_env();
@@ -833,6 +832,13 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             front::FullDefKind::Adt(adt) => self.translate_repr_options(adt.repr()),
             _ => ReprOptions::default(),
         };
+        // `layout_of` ICEs on types with escaping bound vars, which we get e.g. from late-bound
+        // regions in signatures like `fn f(&self) -> Option<&dyn Trait>`. We don't need to check
+        // for inference variables (translated types never contain any) nor for error types
+        // (`layout_of` returns an error for these, which we handle below).
+        if ty.has_escaping_bound_vars() {
+            return Layout::for_type(&self.translated, fallback?, repr);
+        }
         let ty_layout = match tcx.layout_of(pseudo_input) {
             Ok(layout) => layout,
             Err(_) => return Layout::for_type(&self.translated, fallback?, repr),
