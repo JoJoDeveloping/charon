@@ -54,7 +54,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 /// Query the MIR for a function at a specific level. Return `None` in the case of a foreign body
 /// with no MIR available.
 #[tracing::instrument(skip(tcx))]
-fn get_mir_for_def_id_and_level<'tcx>(
+pub(crate) fn get_mir_for_def_id_and_level<'tcx>(
     tcx: ty::TyCtxt<'tcx>,
     def_id: &front::DefId,
     level: MirLevel,

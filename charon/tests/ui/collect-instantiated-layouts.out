@@ -116,6 +116,23 @@ where
 //         },
 //     ],
 //     repr(Rust),
+// layout of `Option<&'_ u8>[{built_in impl Sized for &'_ u8}]`:
+//     size: 8usize,
+//     align: 8usize,
+//     discriminator: read at offset 0 { 0isize => None, _ => Some },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0isize],
+//         },
+//         Some: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
 
 struct () {}
 // layout:

@@ -1488,6 +1488,15 @@ pub fn translate<'tcx>(
         }
     }
 
+    if ctx.options.collect_instantiated_layouts && !ctx.options.monomorphize_with_frontend {
+        ctx.collect_transitive_monomorphic_layouts();
+        while let Some(item_src) = ctx.items_to_translate.pop_front() {
+            if ctx.processed.insert(item_src.clone()) {
+                ctx.translate_item(&item_src);
+            }
+        }
+    }
+
     // Save all the monomorphic layouts we encountered during translation.
     let target = ctx.get_target_triple();
     for (tref, layout) in std::mem::take(&mut ctx.monomorphic_layouts) {

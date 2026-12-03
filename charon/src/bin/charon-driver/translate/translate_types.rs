@@ -362,7 +362,12 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
     }
 
     /// If `ty` is monomorphic, record its computed layout for `TypeDecl::monomorphic_layouts`.
-    fn record_monomorphic_layout(&mut self, span: Span, frontend_ty: &front::Ty<'tcx>, ty: &Ty) {
+    pub(crate) fn record_monomorphic_layout(
+        &mut self,
+        span: Span,
+        frontend_ty: &front::Ty<'tcx>,
+        ty: &Ty,
+    ) {
         if
         // Select types that have a `TypeDecl`...
         let TyKind::Adt(tref) = ty.kind()

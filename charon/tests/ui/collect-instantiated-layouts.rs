@@ -19,7 +19,7 @@ fn const_block() {
     let _ = const { size_of::<Option<&u8>>() };
 }
 
-// here too, we won't reach `Option<&u8>`
+// transitively reachable through generic instantiation, so `Option<&u8>` is recorded
 fn doc_example() {
     fn foo<T>() -> usize {
         size_of::<Option<T>>()
