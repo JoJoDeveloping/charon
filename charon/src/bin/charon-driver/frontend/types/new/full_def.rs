@@ -1619,8 +1619,15 @@ impl<'tcx> VirtualTraitImpl<'tcx> {
         let s = &s.with_frontend_owner(&self.owner);
         let tcx = s.base().tcx;
         let method = method.real_rust_def_id();
-        let instance =
-            ty::Instance::try_resolve(tcx, s.typing_env(), method, self.trait_ref.args).ok()??;
+        // The environment may lack the predicates needed to normalize `trait_ref.args`,
+        // in which case `Instance::try_resolve` would ICE.
+        let args = tcx
+            .try_normalize_erasing_regions(
+                s.typing_env(),
+                ty::Unnormalized::new_wip(self.trait_ref.args),
+            )
+            .ok()?;
+        let instance = ty::Instance::try_resolve(tcx, s.typing_env(), method, args).ok()??;
         let ty::InstanceKind::Shim(_) = instance.def else {
             return None;
         };
