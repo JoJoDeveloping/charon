@@ -27,6 +27,14 @@ fn doc_example() {
     foo::<&u8>();
 }
 
+// finite polymorphic recursion behind `&`: each depth reached directly also records its immediate
+// `&`-pointee, while still terminating without expanding further.
+enum Nested<'a, T> {
+    Empty,
+    Cons(T, &'a Nested<'a, (T, T)>),
+}
+fn finite_nested(_: Nested<'_, u8>, _: Nested<'_, (u8, u8)>) {}
+
 // instantiated layouts are useful here!
 fn check_equal<T>(size: usize) {
     assert!(size == const { size_of::<T>() })

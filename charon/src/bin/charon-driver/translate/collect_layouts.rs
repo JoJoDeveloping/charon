@@ -13,7 +13,7 @@
 use std::collections::VecDeque;
 
 use charon_lib::ast::*;
-use rustc_hash::FxHashSet as HashSet;
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use rustc_hir::def::DefKind;
 use rustc_hir::def_id::DefId as RDefId;
 use rustc_middle::mir;
@@ -29,6 +29,7 @@ use super::translate_ctx::{ItemOrModuleId, ItemOrModuleKind, ItemTransCtx, Trans
 use super::translate_generics::BindingLevel;
 
 const MAX_MONO_INSTANCES: usize = 100_000;
+const MAX_ADT_RECURSION_DEPTH: usize = 4;
 
 fn is_resolvable_instance_def_kind(kind: DefKind) -> bool {
     matches!(
@@ -82,6 +83,7 @@ struct CollectorState<'tcx> {
     worklist: VecDeque<ty::Instance<'tcx>>,
     visited_instances: HashSet<ty::Instance<'tcx>>,
     seen_tys: HashSet<ty::Ty<'tcx>>,
+    expanded_by_value: HashSet<ty::Ty<'tcx>>,
     collected_tys: Vec<ty::Ty<'tcx>>,
 }
 
@@ -203,42 +205,137 @@ impl<'tcx> CollectorState<'tcx> {
         if self.collected_tys.len() >= MAX_MONO_INSTANCES {
             return;
         }
-        if root_ty.has_non_region_param()
-            || root_ty.has_escaping_bound_vars()
-            || root_ty.has_infer()
-            || root_ty.references_error()
-        {
+        let mut ptr_ancestors = HashMap::default();
+        self.expand_by_value(root_ty, &mut ptr_ancestors);
+    }
+
+    /// Recursively record `ty` and all of its embedded by-value fields without a depth cap,
+    /// switching to `expand_behind_ptr` at indirection boundaries (`Ref`, `RawPtr`, `Box`, and
+    /// ADT generic arguments).
+    fn expand_by_value(&mut self, ty: ty::Ty<'tcx>, ptr_ancestors: &mut HashMap<RDefId, usize>) {
+        let Some(ty) = self.normalize_mono_ty(ty) else {
+            return;
+        };
+        match ty.kind() {
+            ty::FnDef(def_id, args) => {
+                let args = self.tcx.instantiate_bound_regions_with_erased(*args);
+                self.enqueue_def(*def_id, args);
+                for arg_ty in args.types() {
+                    self.expand_behind_ptr(arg_ty, ptr_ancestors);
+                }
+            }
+            ty::Closure(def_id, args) => {
+                self.enqueue_def(*def_id, *args);
+                if self.is_trackable_ty(ty) && self.seen_tys.insert(ty) {
+                    self.collected_tys.push(ty);
+                }
+                if self.expanded_by_value.insert(ty) {
+                    for upvar_ty in args.as_closure().upvar_tys() {
+                        self.expand_by_value(upvar_ty, ptr_ancestors);
+                    }
+                }
+            }
+            ty::Array(elem, _) | ty::Slice(elem) | ty::Pat(elem, _) => {
+                self.expand_by_value(*elem, ptr_ancestors);
+            }
+            ty::Tuple(elems) => {
+                if self.is_trackable_ty(ty) && self.seen_tys.insert(ty) {
+                    self.collected_tys.push(ty);
+                }
+                if self.expanded_by_value.insert(ty) {
+                    for elem in *elems {
+                        self.expand_by_value(elem, ptr_ancestors);
+                    }
+                }
+            }
+            ty::Ref(_, pointee, _) | ty::RawPtr(pointee, _) => {
+                self.expand_behind_ptr(*pointee, ptr_ancestors);
+            }
+            ty::Adt(adt, args) => {
+                if adt.is_box() {
+                    if self.is_trackable_ty(ty) && self.seen_tys.insert(ty) {
+                        self.collected_tys.push(ty);
+                    }
+                    self.expand_behind_ptr(args.type_at(0), ptr_ancestors);
+                    for arg_ty in args.types().skip(1) {
+                        self.expand_by_value(arg_ty, ptr_ancestors);
+                    }
+                } else if self.translated_adt_defs.contains(&adt.did()) {
+                    if self.is_trackable_ty(ty) && self.seen_tys.insert(ty) {
+                        self.collected_tys.push(ty);
+                    }
+                    if self.expanded_by_value.insert(ty) {
+                        let field_tys: Vec<_> = adt
+                            .all_fields()
+                            .map(|f| f.ty(self.tcx, *args).skip_normalization())
+                            .collect();
+                        for fty in field_tys {
+                            self.expand_by_value(fty, ptr_ancestors);
+                        }
+                        for arg_ty in args.types() {
+                            self.expand_behind_ptr(arg_ty, ptr_ancestors);
+                        }
+                    }
+                } else {
+                    for arg_ty in args.types() {
+                        self.expand_behind_ptr(arg_ty, ptr_ancestors);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Traverse types reachable behind an indirection (`&`, `*const`/`*mut`, `Box`, or ADT
+    /// generic args), bounding polymorphic recursion with `MAX_ADT_RECURSION_DEPTH`.
+    fn expand_behind_ptr(&mut self, ty: ty::Ty<'tcx>, ptr_ancestors: &mut HashMap<RDefId, usize>) {
+        if self.collected_tys.len() >= MAX_MONO_INSTANCES {
             return;
         }
-        for arg in root_ty.walk() {
-            let Some(sub_ty) = arg.as_type() else {
-                continue;
-            };
-            if sub_ty.has_non_region_param()
-                || sub_ty.has_escaping_bound_vars()
-                || sub_ty.has_infer()
-                || sub_ty.references_error()
-            {
-                continue;
-            }
-            match sub_ty.kind() {
-                ty::FnDef(def_id, args) => {
-                    let args = self.tcx.instantiate_bound_regions_with_erased(*args);
-                    self.enqueue_def(*def_id, args);
-                }
-                ty::Closure(def_id, args) => {
-                    self.enqueue_def(*def_id, *args);
-                    if self.is_trackable_ty(sub_ty) && self.seen_tys.insert(sub_ty) {
-                        self.collected_tys.push(sub_ty);
+        let Some(ty) = self.normalize_mono_ty(ty) else {
+            return;
+        };
+        match ty.kind() {
+            ty::Adt(adt, args) => {
+                if adt.is_box() {
+                    if self.is_trackable_ty(ty) && self.seen_tys.insert(ty) {
+                        self.collected_tys.push(ty);
+                    }
+                    self.expand_behind_ptr(args.type_at(0), ptr_ancestors);
+                    for arg_ty in args.types().skip(1) {
+                        self.expand_behind_ptr(arg_ty, ptr_ancestors);
+                    }
+                } else {
+                    let depth = ptr_ancestors.get(&adt.did()).copied().unwrap_or(0);
+                    if depth >= MAX_ADT_RECURSION_DEPTH {
+                        return;
+                    }
+                    *ptr_ancestors.entry(adt.did()).or_insert(0) += 1;
+                    self.expand_by_value(ty, ptr_ancestors);
+                    if let Some(d) = ptr_ancestors.get_mut(&adt.did()) {
+                        *d -= 1;
                     }
                 }
-                ty::Adt(..) | ty::Tuple(_) => {
-                    if self.is_trackable_ty(sub_ty) && self.seen_tys.insert(sub_ty) {
-                        self.collected_tys.push(sub_ty);
-                    }
-                }
-                _ => {}
             }
+            ty::Ref(_, pointee, _)
+            | ty::RawPtr(pointee, _)
+            | ty::Slice(pointee)
+            | ty::Array(pointee, _)
+            | ty::Pat(pointee, _) => {
+                self.expand_behind_ptr(*pointee, ptr_ancestors);
+            }
+            ty::Tuple(elems) => {
+                if self.is_trackable_ty(ty) && self.seen_tys.insert(ty) {
+                    self.collected_tys.push(ty);
+                }
+                for elem in *elems {
+                    self.expand_behind_ptr(elem, ptr_ancestors);
+                }
+            }
+            ty::Closure(..) | ty::FnDef(..) => {
+                self.expand_by_value(ty, ptr_ancestors);
+            }
+            _ => {}
         }
     }
 
@@ -413,6 +510,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             worklist: VecDeque::new(),
             visited_instances: HashSet::default(),
             seen_tys: HashSet::default(),
+            expanded_by_value: HashSet::default(),
             collected_tys: Vec::new(),
         };
 
