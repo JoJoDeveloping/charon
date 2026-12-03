@@ -1304,6 +1304,7 @@ pub fn translate<'tcx>(
         exported_foreign_items: Default::default(),
         lt_mutability_computer: Default::default(),
         monomorphic_layouts: Default::default(),
+        monomorphic_layout_tys: Default::default(),
         intrinsic_def_ids: Default::default(),
     };
     ctx.register_target_info();

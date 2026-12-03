@@ -386,6 +386,15 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             && let Some(layout) = self.translate_layout(span, item, None)
         {
             self.monomorphic_layouts.insert(tref, layout);
+            if !self.options.monomorphize_with_frontend {
+                let frontend_state = self.frontend_state_with_id();
+                let rustc_ty = item
+                    .def_id
+                    .type_of(frontend_state)
+                    .instantiate(self.t_ctx.tcx, item.rustc_args(frontend_state))
+                    .skip_normalization();
+                self.t_ctx.monomorphic_layout_tys.push(rustc_ty);
+            }
         }
     }
 

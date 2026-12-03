@@ -190,6 +190,9 @@ pub struct TranslateCtx<'tcx> {
     pub lt_mutability_computer: LifetimeMutabilityComputer,
     /// The layouts of the monomorphic instances of the type declarations, for `--collect-instantiated-layouts`.
     pub monomorphic_layouts: SeqHashMap<TypeDeclRef, Layout>,
+    /// Rustc types for monomorphic layouts recorded during normal translation, seeded into
+    /// `collect_transitive_monomorphic_layouts` so their embedded by-value fields are also closed.
+    pub monomorphic_layout_tys: Vec<rustc_middle::ty::Ty<'tcx>>,
     /// The `DefId`s of the intrinsics we resolved by name.
     pub intrinsic_def_ids: HashMap<rustc_span::Symbol, RDefId>,
 }

@@ -519,6 +519,35 @@ impl<'tcx> TranslateCtx<'tcx> {
             state.enqueue_def(def_id, id_args);
         }
 
+        let mut mono_adts: Vec<RDefId> = state
+            .translated_adt_defs
+            .iter()
+            .copied()
+            .filter(|&def_id| {
+                matches!(
+                    tcx.def_kind(def_id),
+                    DefKind::Struct | DefKind::Enum | DefKind::Union
+                ) && !def_has_non_lt_params(tcx, def_id)
+                    && !has_non_region_where_clauses(tcx, def_id)
+            })
+            .collect();
+        mono_adts.sort_unstable_by_key(|d| (d.krate.as_u32(), d.index.as_u32()));
+        for &adt_def_id in &mono_adts {
+            let adt_ty = tcx
+                .type_of(adt_def_id)
+                .instantiate_identity()
+                .skip_normalization();
+            if let Some(mono_ty) = state.normalize_mono_ty(adt_ty) {
+                state.record_ty_tree(mono_ty);
+            }
+        }
+
+        for seeded_ty in std::mem::take(&mut self.monomorphic_layout_tys) {
+            if let Some(mono_ty) = state.normalize_mono_ty(seeded_ty) {
+                state.record_ty_tree(mono_ty);
+            }
+        }
+
         let mir_level = self.options.mir_level;
         while let Some(inst) = state.worklist.pop_front() {
             let def_id = inst.def_id();
@@ -534,7 +563,7 @@ impl<'tcx> TranslateCtx<'tcx> {
 
         // Use a monomorphic root item with no non-region `where` clauses as the frontend owner
         // (`CRATE_DEF_ID` is a `Mod` and panics `tcx.generics_of` under `--precise-drops`).
-        let Some(&owner_rdef_id) = roots.first() else {
+        let Some(&owner_rdef_id) = roots.first().or_else(|| mono_adts.first()) else {
             return;
         };
         let owner_def_id: front::DefId = owner_rdef_id.sinto(&self.frontend_state);
