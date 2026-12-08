@@ -110,12 +110,13 @@ pub struct CliOpts {
     )]
     #[serde(default)]
     pub monomorphize_mut: Option<MonomorphizeMut>,
-    /// Record the layout of each instantiation of a polymorphic type that we encounter during
-    /// translation. The instantiated layouts are stored in `TypeDecl::monomorphic_layouts`.
+    /// Record the layout of each concrete instantiation of a polymorphic type reachable from the
+    /// translated items (including transitively through instantiated generic bodies).
+    /// The instantiated layouts are stored in `TypeDecl::monomorphic_layouts`.
     ///
-    /// This does not collect all the instantiations we would see post-monomorphization however,
-    /// e.g. `fn foo<T>() -> usize { size_of::<Option<T>>() }; foo<&u8>()` will not record
-    /// `Option<&u8>`.
+    /// Instantiations that only appear inside pre-evaluated `const` blocks (e.g.
+    /// `const { size_of::<Option<&u8>>() }`) or that depend on non-region `where` clauses are not
+    /// recorded, and types outside the translated crate graph are skipped.
     #[clap(long)]
     #[serde(default)]
     pub collect_instantiated_layouts: bool,

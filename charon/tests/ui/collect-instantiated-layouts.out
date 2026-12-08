@@ -54,268 +54,6 @@ vtable impl_Send_for_T::{vtable}<Self>: core::marker::Send::{vtable} = Opaque(VT
 vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 // size: size_of::<core::marker::MetaSized::{vtable}>(), align: align_of::<core::marker::MetaSized::{vtable}>()
 
-// Full name: test_crate::DynImpl
-struct DynImpl<T>
-where
-    TraitClause0: (T: Sized),
-{
-    _0: T,
-}
-// layout:
-//     size: ? (guaranteed: at_least(align_to((offset_of(DynImpl<T>[TraitClause0]._0) + size_of::<T>()), align_of::<T>()))),
-//     align: ? (guaranteed: at_least(align_of::<T>())),
-//     discriminator: none,
-//     inhabited: if_inhabited(T),
-//     variants: [
-//         _: {
-//             offset of _0: ? (guaranteed: aligned(align_of::<T>())),
-//             inhabited: if_inhabited(T),
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `DynImpl<u128>[{built_in impl Sized for u128}]`:
-//     size: 16usize,
-//     align: 16usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `DynImpl<char>[{built_in impl Sized for char}]`:
-//     size: 4usize,
-//     align: 4usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `DynImpl<u64>[{built_in impl Sized for u64}]`:
-//     size: 8usize,
-//     align: 8usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-
-// Full name: test_crate::DynTr
-trait DynTr<Self>
-{
-    proof ImpliedClause0: (Self: MetaSized)
-    fn m<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::DynTr::{vtable}
-}
-
-struct test_crate::DynTr::{vtable} {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn DynTr)),
-    method_m: fn<'_0_1>(&'_0_1 (dyn DynTr)) -> usize,
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-}
-// layout:
-//     size: 40usize (guaranteed: at_least(align_to(max((offset_of(test_crate::DynTr::{vtable}.size) + size_of::<usize>()), (offset_of(test_crate::DynTr::{vtable}.align) + size_of::<usize>()), (offset_of(test_crate::DynTr::{vtable}.drop) + size_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn DynTr))>()), (offset_of(test_crate::DynTr::{vtable}.method_m) + size_of::<fn<'_0_1>(&'_0_1 (dyn DynTr)) -> usize>()), (offset_of(test_crate::DynTr::{vtable}.super_trait_0) + size_of::<&'static core::marker::MetaSized::{vtable}>())), max(align_of::<usize>(), align_of::<usize>(), align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn DynTr))>(), align_of::<fn<'_0_1>(&'_0_1 (dyn DynTr)) -> usize>(), align_of::<&'static core::marker::MetaSized::{vtable}>())))),
-//     align: 8usize (guaranteed: at_least(max(align_of::<usize>(), align_of::<usize>(), align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn DynTr))>(), align_of::<fn<'_0_1>(&'_0_1 (dyn DynTr)) -> usize>(), align_of::<&'static core::marker::MetaSized::{vtable}>()))),
-//     discriminator: none,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of size: 0 (guaranteed: aligned(align_of::<usize>())),
-//             offset of align: 8 (guaranteed: aligned(align_of::<usize>())),
-//             offset of drop: 16 (guaranteed: aligned(align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn DynTr))>())),
-//             offset of method_m: 24 (guaranteed: aligned(align_of::<fn<'_0_1>(&'_0_1 (dyn DynTr)) -> usize>())),
-//             offset of super_trait_0: 32 (guaranteed: aligned(align_of::<&'static core::marker::MetaSized::{vtable}>())),
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-
-struct (_, _)<A, B>
-where
-    TraitClause0: (A: Sized),
-{
-    _0: A,
-    _1: B,
-}
-// layout:
-//     size: ? (guaranteed: at_least(align_to(max((offset_of((_, _)<A, B>[TraitClause0]._0) + size_of::<A>()), (offset_of((_, _)<A, B>[TraitClause0]._1) + size_of::<B>())), max(align_of::<A>(), align_of::<B>())))),
-//     align: ? (guaranteed: at_least(max(align_of::<A>(), align_of::<B>()))),
-//     discriminator: none,
-//     inhabited: (if_inhabited(A) && if_inhabited(B)),
-//     variants: [
-//         _: {
-//             offset of _0: ? (guaranteed: aligned(align_of::<A>())),
-//             offset of _1: ? (guaranteed: aligned(align_of::<B>())),
-//             inhabited: (if_inhabited(A) && if_inhabited(B)),
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `(u8, &'_ u32)`:
-//     size: 16usize,
-//     align: 8usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             offset of _1: 8,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `(u8, u8)`:
-//     size: 2usize,
-//     align: 1usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             offset of _1: 1,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `(u8, u16)`:
-//     size: 4usize,
-//     align: 2usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             offset of _1: 2,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-
-// Full name: test_crate::Dropper
-struct Dropper<T>
-where
-    TraitClause0: (T: Sized),
-{
-    _0: T,
-}
-// layout:
-//     size: ? (guaranteed: at_least(align_to((offset_of(Dropper<T>[TraitClause0]._0) + size_of::<T>()), align_of::<T>()))),
-//     align: ? (guaranteed: at_least(align_of::<T>())),
-//     discriminator: none,
-//     inhabited: if_inhabited(T),
-//     variants: [
-//         _: {
-//             offset of _0: ? (guaranteed: aligned(align_of::<T>())),
-//             inhabited: if_inhabited(T),
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `Dropper<u16>[{built_in impl Sized for u16}]`:
-//     size: 2usize,
-//     align: 2usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `Dropper<isize>[{built_in impl Sized for isize}]`:
-//     size: 8usize,
-//     align: 8usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `Dropper<usize>[{built_in impl Sized for usize}]`:
-//     size: 8usize,
-//     align: 8usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `Dropper<i8>[{built_in impl Sized for i8}]`:
-//     size: 1usize,
-//     align: 1usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `Dropper<i64>[{built_in impl Sized for i64}]`:
-//     size: 8usize,
-//     align: 8usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]`:
-//     size: 4usize,
-//     align: 2usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-
-// Full name: alloc::rcs::rc::RcInner
-opaque type RcInner<T>
-where
-    TraitClause0: (T: MetaSized),
-// layout: none
-
 // Full name: core::marker::PhantomData
 #[lang_item(PhantomData)]
 pub struct PhantomData<T> {}
@@ -331,67 +69,7 @@ pub struct PhantomData<T> {}
 //         },
 //     ],
 //     repr(Rust),
-// layout of `PhantomData<Dropper<i8>[{built_in impl Sized for i8}]>`:
-//     size: 0usize,
-//     align: 1usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `PhantomData<RcInner<DynImpl<u64>[{built_in impl Sized for u64}]>[{built_in impl MetaSized for DynImpl<u64>[{built_in impl Sized for u64}]}]>`:
-//     size: 0usize,
-//     align: 1usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `PhantomData<RcInner<(dyn DynTr)>[{built_in impl MetaSized for (dyn DynTr)}]>`:
-//     size: 0usize,
-//     align: 1usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `PhantomData<Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]>`:
-//     size: 0usize,
-//     align: 1usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `PhantomData<(dyn Send)>`:
-//     size: 0usize,
-//     align: 1usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `PhantomData<u64>`:
+// layout of `PhantomData<u8>`:
 //     size: 0usize,
 //     align: 1usize,
 //     discriminator: _,
@@ -512,6 +190,23 @@ where
 //         },
 //     ],
 //     repr(Rust),
+// layout of `Option<i16>[{built_in impl Sized for i16}]`:
+//     size: 4usize,
+//     align: 2usize,
+//     discriminator: read at offset 0 { 0u16 => None, 1u16 => Some, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0u16],
+//         },
+//         Some: {
+//             offset of _0: 2,
+//             inhabited: true,
+//             tagger: [0 := 1u16],
+//         },
+//     ],
+//     repr(Rust),
 // layout of `Option<i32>[{built_in impl Sized for i32}]`:
 //     size: 8usize,
 //     align: 4usize,
@@ -543,6 +238,57 @@ where
 //             offset of _0: 0,
 //             inhabited: true,
 //             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Option<&'_ u8>[{built_in impl Sized for &'_ u8}]`:
+//     size: 8usize,
+//     align: 8usize,
+//     discriminator: read at offset 0 { 0isize => None, _ => Some },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0isize],
+//         },
+//         Some: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Option<i128>[{built_in impl Sized for i128}]`:
+//     size: 32usize,
+//     align: 16usize,
+//     discriminator: read at offset 0 { 0u128 => None, 1u128 => Some, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0u128],
+//         },
+//         Some: {
+//             offset of _0: 16,
+//             inhabited: true,
+//             tagger: [0 := 1u128],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Option<u32>[{built_in impl Sized for u32}]`:
+//     size: 8usize,
+//     align: 4usize,
+//     discriminator: read at offset 0 { 0u32 => None, 1u32 => Some, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0u32],
+//         },
+//         Some: {
+//             offset of _0: 4,
+//             inhabited: true,
+//             tagger: [0 := 1u32],
 //         },
 //     ],
 //     repr(Rust),
@@ -625,6 +371,183 @@ pub struct Global {}
 //     ],
 //     repr(Rust),
 
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+    _0: A,
+    _1: B,
+}
+// layout:
+//     size: ? (guaranteed: at_least(align_to(max((offset_of((_, _)<A, B>[TraitClause0]._0) + size_of::<A>()), (offset_of((_, _)<A, B>[TraitClause0]._1) + size_of::<B>())), max(align_of::<A>(), align_of::<B>())))),
+//     align: ? (guaranteed: at_least(max(align_of::<A>(), align_of::<B>()))),
+//     discriminator: none,
+//     inhabited: (if_inhabited(A) && if_inhabited(B)),
+//     variants: [
+//         _: {
+//             offset of _0: ? (guaranteed: aligned(align_of::<A>())),
+//             offset of _1: ? (guaranteed: aligned(align_of::<B>())),
+//             inhabited: (if_inhabited(A) && if_inhabited(B)),
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `(u8, &'_ u32)`:
+//     size: 16usize,
+//     align: 8usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             offset of _1: 8,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `(u8, u8)`:
+//     size: 2usize,
+//     align: 1usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             offset of _1: 1,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `((u8, u8), (u8, u8))`:
+//     size: 4usize,
+//     align: 1usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             offset of _1: 2,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `(u8, u16)`:
+//     size: 4usize,
+//     align: 2usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             offset of _1: 2,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::Dropper
+struct Dropper<T>
+where
+    TraitClause0: (T: Sized),
+{
+    _0: T,
+}
+// layout:
+//     size: ? (guaranteed: at_least(align_to((offset_of(Dropper<T>[TraitClause0]._0) + size_of::<T>()), align_of::<T>()))),
+//     align: ? (guaranteed: at_least(align_of::<T>())),
+//     discriminator: none,
+//     inhabited: if_inhabited(T),
+//     variants: [
+//         _: {
+//             offset of _0: ? (guaranteed: aligned(align_of::<T>())),
+//             inhabited: if_inhabited(T),
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Dropper<u16>[{built_in impl Sized for u16}]`:
+//     size: 2usize,
+//     align: 2usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Dropper<isize>[{built_in impl Sized for isize}]`:
+//     size: 8usize,
+//     align: 8usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Dropper<usize>[{built_in impl Sized for usize}]`:
+//     size: 8usize,
+//     align: 8usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Dropper<i8>[{built_in impl Sized for i8}]`:
+//     size: 1usize,
+//     align: 1usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Dropper<i64>[{built_in impl Sized for i64}]`:
+//     size: 8usize,
+//     align: 8usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]`:
+//     size: 4usize,
+//     align: 2usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
 // Full name: alloc::boxed::Box
 #[fundamental]
 #[lang_item(OwnedBox)]
@@ -661,20 +584,6 @@ where
 //         },
 //     ],
 //     repr(Rust),
-// layout of `Box<(dyn Send + 'static), Global>[{built_in impl MetaSized for (dyn Send + 'static)}, {built_in impl Sized for Global}]`:
-//     size: 16usize,
-//     align: 8usize,
-//     discriminator: @Variant0,
-//     inhabited: true,
-//     variants: [
-//         @Variant0: {
-//             offset of 0: 0,
-//             offset of 1: 16,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
 // layout of `Box<(dyn Send), Global>[{built_in impl MetaSized for (dyn Send)}, {built_in impl Sized for Global}]`:
 //     size: 16usize,
 //     align: 8usize,
@@ -699,6 +608,99 @@ where
     Outlives1: (A: '_0),
 = <opaque>
 
+// Full name: test_crate::DynImpl
+struct DynImpl<T>
+where
+    TraitClause0: (T: Sized),
+{
+    _0: T,
+}
+// layout:
+//     size: ? (guaranteed: at_least(align_to((offset_of(DynImpl<T>[TraitClause0]._0) + size_of::<T>()), align_of::<T>()))),
+//     align: ? (guaranteed: at_least(align_of::<T>())),
+//     discriminator: none,
+//     inhabited: if_inhabited(T),
+//     variants: [
+//         _: {
+//             offset of _0: ? (guaranteed: aligned(align_of::<T>())),
+//             inhabited: if_inhabited(T),
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `DynImpl<u128>[{built_in impl Sized for u128}]`:
+//     size: 16usize,
+//     align: 16usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `DynImpl<char>[{built_in impl Sized for char}]`:
+//     size: 4usize,
+//     align: 4usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `DynImpl<u64>[{built_in impl Sized for u64}]`:
+//     size: 8usize,
+//     align: 8usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::DynTr
+trait DynTr<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn m<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::DynTr::{vtable}
+}
+
+struct test_crate::DynTr::{vtable} {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn DynTr)),
+    method_m: fn<'_0_1>(&'_0_1 (dyn DynTr)) -> usize,
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+}
+// layout:
+//     size: 40usize (guaranteed: at_least(align_to(max((offset_of(test_crate::DynTr::{vtable}.size) + size_of::<usize>()), (offset_of(test_crate::DynTr::{vtable}.align) + size_of::<usize>()), (offset_of(test_crate::DynTr::{vtable}.drop) + size_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn DynTr))>()), (offset_of(test_crate::DynTr::{vtable}.method_m) + size_of::<fn<'_0_1>(&'_0_1 (dyn DynTr)) -> usize>()), (offset_of(test_crate::DynTr::{vtable}.super_trait_0) + size_of::<&'static core::marker::MetaSized::{vtable}>())), max(align_of::<usize>(), align_of::<usize>(), align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn DynTr))>(), align_of::<fn<'_0_1>(&'_0_1 (dyn DynTr)) -> usize>(), align_of::<&'static core::marker::MetaSized::{vtable}>())))),
+//     align: 8usize (guaranteed: at_least(max(align_of::<usize>(), align_of::<usize>(), align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn DynTr))>(), align_of::<fn<'_0_1>(&'_0_1 (dyn DynTr)) -> usize>(), align_of::<&'static core::marker::MetaSized::{vtable}>()))),
+//     discriminator: none,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of size: 0 (guaranteed: aligned(align_of::<usize>())),
+//             offset of align: 8 (guaranteed: aligned(align_of::<usize>())),
+//             offset of drop: 16 (guaranteed: aligned(align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn DynTr))>())),
+//             offset of method_m: 24 (guaranteed: aligned(align_of::<fn<'_0_1>(&'_0_1 (dyn DynTr)) -> usize>())),
+//             offset of super_trait_0: 32 (guaranteed: aligned(align_of::<&'static core::marker::MetaSized::{vtable}>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
 // Full name: alloc::rcs::rc::Rc
 #[diagnostic_item("Rc")]
 pub opaque type Rc<T>
@@ -716,21 +718,6 @@ where
 //             offset of 0: 0,
 //             offset of 1: 8,
 //             offset of 2: 8,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `Rc<(dyn DynTr + 'static), Global>[{built_in impl MetaSized for (dyn DynTr + 'static)}, {built_in impl Sized for Global}]`:
-//     size: 16usize,
-//     align: 8usize,
-//     discriminator: @Variant0,
-//     inhabited: true,
-//     variants: [
-//         @Variant0: {
-//             offset of 0: 0,
-//             offset of 1: 16,
-//             offset of 2: 16,
 //             inhabited: true,
 //             tagger: [],
 //         },
@@ -1023,6 +1010,20 @@ where
 //         },
 //     ],
 //     repr(Rust),
+// layout of `Grow<(u8, u8)>[{built_in impl Sized for (u8, u8)}]`:
+//     size: 16usize,
+//     align: 8usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 8,
+//             offset of _1: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
 
 // Full name: test_crate::Ref
 struct Ref<'a> {
@@ -1065,10 +1066,10 @@ fn instances<'_0, '_1, '_2>(_1: Wrap<bool>[{built_in impl Sized for bool}], _2: 
 {
     let mut _0: (); // return
     let mut _1: Wrap<bool>[{built_in impl Sized for bool}]; // arg #1
-    let mut _2: (u8, &'1 u32); // arg #2
+    let mut _2: (u8, &'2 u32); // arg #2
     let mut _3: Grow<u8>[{built_in impl Sized for u8}]; // arg #3
-    let mut _4: Ref<'3>; // arg #4
-    let mut _5: Holder<'5>; // arg #5
+    let mut _4: Ref<'4>; // arg #4
+    let mut _5: Holder<'6>; // arg #5
 
     storage_live(_0)
     _0 = ()
@@ -1232,6 +1233,24 @@ where
 //         },
 //     ],
 //     repr(Rust),
+// layout of `Nested<'_, ((u8, u8), (u8, u8))>[{built_in impl Sized for ((u8, u8), (u8, u8))}]`:
+//     size: 16usize,
+//     align: 8usize,
+//     discriminator: read at offset 0 { 0u8 => Empty, 1u8 => Cons, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         Empty: {
+//             inhabited: true,
+//             tagger: [0 := 0u8],
+//         },
+//         Cons: {
+//             offset of _0: 1,
+//             offset of _1: 8,
+//             inhabited: true,
+//             tagger: [0 := 1u8],
+//         },
+//     ],
+//     repr(Rust),
 
 // Full name: test_crate::finite_nested
 fn finite_nested<'_0, '_1>(_1: Nested<'_0, u8>[{built_in impl Sized for u8}], _2: Nested<'_1, (u8, u8)>[{built_in impl Sized for (u8, u8)}])
@@ -1241,7 +1260,7 @@ where
 {
     let mut _0: (); // return
     let mut _1: Nested<'1, u8>[{built_in impl Sized for u8}]; // arg #1
-    let mut _2: Nested<'2, (u8, u8)>[{built_in impl Sized for (u8, u8)}]; // arg #2
+    let mut _2: Nested<'3, (u8, u8)>[{built_in impl Sized for (u8, u8)}]; // arg #2
 
     storage_live(_0)
     _0 = ()
@@ -1794,20 +1813,6 @@ where
 //         },
 //     ],
 //     repr(Rust),
-// layout of `DstWrap<(dyn DynTr + 'static)>[{built_in impl MetaSized for (dyn DynTr + 'static)}]`:
-//     size: align_to((1usize + dyn_size), max(dyn_align, 1usize)),
-//     align: max(dyn_align, 1usize),
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             offset of _1: 1,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
 // layout of `DstWrap<(dyn DynTr)>[{built_in impl MetaSized for (dyn DynTr)}]`:
 //     size: align_to((1usize + dyn_size), max(dyn_align, 1usize)),
 //     align: max(dyn_align, 1usize),
@@ -1850,21 +1855,21 @@ fn uses_dyn<'_0>(x: &'_0 DynImpl<u128>[{built_in impl Sized for u128}]) -> &'_0 
 // Full name: test_crate::uses_dyn_dst_tail
 fn uses_dyn_dst_tail<'_0>(x: &'_0 DstWrap<DynImpl<char>[{built_in impl Sized for char}]>[{built_in impl MetaSized for DynImpl<char>[{built_in impl Sized for char}]}]) -> &'_0 DstWrap<(dyn DynTr + 'static)>[{built_in impl MetaSized for (dyn DynTr + 'static)}]
 {
-    let mut _0: &'9 DstWrap<(dyn DynTr + '10)>[{built_in impl MetaSized for (dyn DynTr + '12)}]; // return
-    let x: &'14 DstWrap<DynImpl<char>[{built_in impl Sized for char}]>[{built_in impl MetaSized for DynImpl<char>[{built_in impl Sized for char}]}]; // arg #1
-    let mut _2: &'15 DstWrap<(dyn DynTr + '16)>[{built_in impl MetaSized for (dyn DynTr + '18)}]; // anonymous local
-    let _3: &'19 DstWrap<(dyn DynTr + '20)>[{built_in impl MetaSized for (dyn DynTr + '22)}]; // anonymous local
-    let mut _4: &'23 DstWrap<DynImpl<char>[{built_in impl Sized for char}]>[{built_in impl MetaSized for DynImpl<char>[{built_in impl Sized for char}]}]; // anonymous local
+    let mut _0: &'10 DstWrap<(dyn DynTr + '11)>[{built_in impl MetaSized for (dyn DynTr + '13)}]; // return
+    let x: &'15 DstWrap<DynImpl<char>[{built_in impl Sized for char}]>[{built_in impl MetaSized for DynImpl<char>[{built_in impl Sized for char}]}]; // arg #1
+    let mut _2: &'16 DstWrap<(dyn DynTr + '17)>[{built_in impl MetaSized for (dyn DynTr + '19)}]; // anonymous local
+    let _3: &'20 DstWrap<(dyn DynTr + '21)>[{built_in impl MetaSized for (dyn DynTr + '23)}]; // anonymous local
+    let mut _4: &'24 DstWrap<DynImpl<char>[{built_in impl Sized for char}]>[{built_in impl MetaSized for DynImpl<char>[{built_in impl Sized for char}]}]; // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     storage_live(_3)
     storage_live(_4)
     _4 = &(*x)
-    _3 = unsize_cast<&'24 DstWrap<(dyn DynTr + '25)>[{built_in impl MetaSized for (dyn DynTr + '27)}], &impl_DynTr_for_DynImpl::{vtable}<char>[{built_in impl Sized for char}]>(move _4)
+    _3 = unsize_cast<&'25 DstWrap<(dyn DynTr + '26)>[{built_in impl MetaSized for (dyn DynTr + '28)}], &impl_DynTr_for_DynImpl::{vtable}<char>[{built_in impl Sized for char}]>(move _4)
     storage_dead(_4)
     _2 = &(*_3) with_metadata(read _3.metadata)
-    _0 = unsize_cast<&'31 DstWrap<(dyn DynTr + '32)>[{built_in impl MetaSized for (dyn DynTr + '34)}],  at []>(move _2)
+    _0 = unsize_cast<&'32 DstWrap<(dyn DynTr + '33)>[{built_in impl MetaSized for (dyn DynTr + '35)}],  at []>(move _2)
     storage_dead(_3)
     storage_dead(_2)
     storage_dead(x)
@@ -1874,32 +1879,32 @@ fn uses_dyn_dst_tail<'_0>(x: &'_0 DstWrap<DynImpl<char>[{built_in impl Sized for
 // Full name: test_crate::uses_dyn_rc
 fn uses_dyn_rc(x: Rc<DynImpl<u64>[{built_in impl Sized for u64}]>[{built_in impl MetaSized for DynImpl<u64>[{built_in impl Sized for u64}]}, {built_in impl Sized for Global}]) -> Rc<(dyn DynTr + 'static)>[{built_in impl MetaSized for (dyn DynTr + 'static)}, {built_in impl Sized for Global}]
 {
-    let mut _0: Rc<(dyn DynTr + '5)>[{built_in impl MetaSized for (dyn DynTr + '7)}, {built_in impl Sized for Global}]; // return
+    let mut _0: Rc<(dyn DynTr + '6)>[{built_in impl MetaSized for (dyn DynTr + '8)}, {built_in impl Sized for Global}]; // return
     let x: Rc<DynImpl<u64>[{built_in impl Sized for u64}]>[{built_in impl MetaSized for DynImpl<u64>[{built_in impl Sized for u64}]}, {built_in impl Sized for Global}]; // arg #1
-    let mut _2: Rc<(dyn DynTr + '8)>[{built_in impl MetaSized for (dyn DynTr + '10)}, {built_in impl Sized for Global}]; // anonymous local
+    let mut _2: Rc<(dyn DynTr + '9)>[{built_in impl MetaSized for (dyn DynTr + '11)}, {built_in impl Sized for Global}]; // anonymous local
     let mut _3: Rc<DynImpl<u64>[{built_in impl Sized for u64}]>[{built_in impl MetaSized for DynImpl<u64>[{built_in impl Sized for u64}]}, {built_in impl Sized for Global}]; // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     storage_live(_3)
     _3 = move x
-    _2 = unsize_cast<Rc<(dyn DynTr + '11)>[{built_in impl MetaSized for (dyn DynTr + '13)}, {built_in impl Sized for Global}], &impl_DynTr_for_DynImpl::{vtable}<u64>[{built_in impl Sized for u64}]>(move _3)
-    conditional_drop[impl_Destruct_for_Rc::drop_glue<'14, DynImpl<u64>[{built_in impl Sized for u64}], Global>[{built_in impl MetaSized for DynImpl<u64>[{built_in impl Sized for u64}]}, {built_in impl Sized for Global}]] _3
-    ↳⚡ conditional_drop[impl_Destruct_for_Rc::drop_glue<'33, DynImpl<u64>[{built_in impl Sized for u64}], Global>[{built_in impl MetaSized for DynImpl<u64>[{built_in impl Sized for u64}]}, {built_in impl Sized for Global}]] x
+    _2 = unsize_cast<Rc<(dyn DynTr + '12)>[{built_in impl MetaSized for (dyn DynTr + '14)}, {built_in impl Sized for Global}], &impl_DynTr_for_DynImpl::{vtable}<u64>[{built_in impl Sized for u64}]>(move _3)
+    conditional_drop[impl_Destruct_for_Rc::drop_glue<'15, DynImpl<u64>[{built_in impl Sized for u64}], Global>[{built_in impl MetaSized for DynImpl<u64>[{built_in impl Sized for u64}]}, {built_in impl Sized for Global}]] _3
+    ↳⚡ conditional_drop[impl_Destruct_for_Rc::drop_glue<'34, DynImpl<u64>[{built_in impl Sized for u64}], Global>[{built_in impl MetaSized for DynImpl<u64>[{built_in impl Sized for u64}]}, {built_in impl Sized for Global}]] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_3)
-    _0 = unsize_cast<Rc<(dyn DynTr + '15)>[{built_in impl MetaSized for (dyn DynTr + '17)}, {built_in impl Sized for Global}],  at []>(move _2)
-    conditional_drop[impl_Destruct_for_Rc::drop_glue<'32, (dyn DynTr + '27), Global>[{built_in impl MetaSized for (dyn DynTr + '27)}, {built_in impl Sized for Global}]] _2
-    ↳⚡ conditional_drop[impl_Destruct_for_Rc::drop_glue<'33, DynImpl<u64>[{built_in impl Sized for u64}], Global>[{built_in impl MetaSized for DynImpl<u64>[{built_in impl Sized for u64}]}, {built_in impl Sized for Global}]] x
+    _0 = unsize_cast<Rc<(dyn DynTr + '16)>[{built_in impl MetaSized for (dyn DynTr + '18)}, {built_in impl Sized for Global}],  at []>(move _2)
+    conditional_drop[impl_Destruct_for_Rc::drop_glue<'33, (dyn DynTr + '28), Global>[{built_in impl MetaSized for (dyn DynTr + '28)}, {built_in impl Sized for Global}]] _2
+    ↳⚡ conditional_drop[impl_Destruct_for_Rc::drop_glue<'34, DynImpl<u64>[{built_in impl Sized for u64}], Global>[{built_in impl MetaSized for DynImpl<u64>[{built_in impl Sized for u64}]}, {built_in impl Sized for Global}]] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[impl_Destruct_for_Rc::drop_glue<'34, DynImpl<u64>[{built_in impl Sized for u64}], Global>[{built_in impl MetaSized for DynImpl<u64>[{built_in impl Sized for u64}]}, {built_in impl Sized for Global}]] x
+    conditional_drop[impl_Destruct_for_Rc::drop_glue<'35, DynImpl<u64>[{built_in impl Sized for u64}], Global>[{built_in impl MetaSized for DynImpl<u64>[{built_in impl Sized for u64}]}, {built_in impl Sized for Global}]] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
@@ -1909,32 +1914,32 @@ fn uses_dyn_rc(x: Rc<DynImpl<u64>[{built_in impl Sized for u64}]>[{built_in impl
 // Full name: test_crate::uses_dyn_send
 fn uses_dyn_send(x: Box<Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]>[{built_in impl MetaSized for Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]}, {built_in impl Sized for Global}]) -> Box<(dyn Send + 'static)>[{built_in impl MetaSized for (dyn Send + 'static)}, {built_in impl Sized for Global}]
 {
-    let mut _0: Box<(dyn Send + '5)>[{built_in impl MetaSized for (dyn Send + '7)}, {built_in impl Sized for Global}]; // return
+    let mut _0: Box<(dyn Send + '6)>[{built_in impl MetaSized for (dyn Send + '8)}, {built_in impl Sized for Global}]; // return
     let x: Box<Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]>[{built_in impl MetaSized for Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]}, {built_in impl Sized for Global}]; // arg #1
-    let mut _2: Box<(dyn Send + '8)>[{built_in impl MetaSized for (dyn Send + '10)}, {built_in impl Sized for Global}]; // anonymous local
+    let mut _2: Box<(dyn Send + '9)>[{built_in impl MetaSized for (dyn Send + '11)}, {built_in impl Sized for Global}]; // anonymous local
     let mut _3: Box<Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]>[{built_in impl MetaSized for Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]}, {built_in impl Sized for Global}]; // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     storage_live(_3)
     _3 = move x
-    _2 = unsize_cast<Box<(dyn Send + '11)>[{built_in impl MetaSized for (dyn Send + '13)}, {built_in impl Sized for Global}], &impl_Send_for_T::{vtable}<Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]>>(move _3)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'14, Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}], Global>[{built_in impl MetaSized for Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]}, {built_in impl Sized for Global}]] _3
-    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'33, Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}], Global>[{built_in impl MetaSized for Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]}, {built_in impl Sized for Global}]] x
+    _2 = unsize_cast<Box<(dyn Send + '12)>[{built_in impl MetaSized for (dyn Send + '14)}, {built_in impl Sized for Global}], &impl_Send_for_T::{vtable}<Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]>>(move _3)
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'15, Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}], Global>[{built_in impl MetaSized for Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]}, {built_in impl Sized for Global}]] _3
+    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'34, Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}], Global>[{built_in impl MetaSized for Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]}, {built_in impl Sized for Global}]] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_3)
-    _0 = unsize_cast<Box<(dyn Send + '15)>[{built_in impl MetaSized for (dyn Send + '17)}, {built_in impl Sized for Global}],  at []>(move _2)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'32, (dyn Send + '27), Global>[{built_in impl MetaSized for (dyn Send + '27)}, {built_in impl Sized for Global}]] _2
-    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'33, Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}], Global>[{built_in impl MetaSized for Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]}, {built_in impl Sized for Global}]] x
+    _0 = unsize_cast<Box<(dyn Send + '16)>[{built_in impl MetaSized for (dyn Send + '18)}, {built_in impl Sized for Global}],  at []>(move _2)
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'33, (dyn Send + '28), Global>[{built_in impl MetaSized for (dyn Send + '28)}, {built_in impl Sized for Global}]] _2
+    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'34, Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}], Global>[{built_in impl MetaSized for Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]}, {built_in impl Sized for Global}]] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'34, Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}], Global>[{built_in impl MetaSized for Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]}, {built_in impl Sized for Global}]] x
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'35, Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}], Global>[{built_in impl MetaSized for Dropper<(u8, u16)>[{built_in impl Sized for (u8, u16)}]}, {built_in impl Sized for Global}]] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
@@ -1949,6 +1954,18 @@ where
 // layout:
 //     size: 0usize (guaranteed: at_least(0usize)),
 //     align: 1usize (guaranteed: at_least(1usize)),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `{closure}<i128>[{built_in impl Sized for i128}]`:
+//     size: 0usize,
+//     align: 1usize,
 //     discriminator: _,
 //     inhabited: true,
 //     variants: [
@@ -2149,14 +2166,14 @@ where
 //     ],
 //     repr(Rust),
 // layout of `S<u8>[{built_in impl Sized for u8}, impl_Tr_for_u8]`:
-//     size: 8usize,
-//     align: 8usize,
+//     size: 1usize,
+//     align: 1usize,
 //     discriminator: _,
-//     inhabited: (false || if_inhabited(u64)),
+//     inhabited: (false || if_inhabited(u8)),
 //     variants: [
 //         _: {
 //             offset of _0: 0,
-//             inhabited: (false || if_inhabited(u64)),
+//             inhabited: (false || if_inhabited(u8)),
 //             tagger: [],
 //         },
 //     ],
@@ -2259,20 +2276,6 @@ where
 //         },
 //     ],
 //     repr(Rust),
-// layout of `NeedsBound<u64>[{built_in impl Sized for u64}, impl_Unimpl_for_u64]`:
-//     size: 1usize,
-//     align: 1usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             offset of _1: 1,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
 
 // Full name: test_crate::TrivialOuter
 struct TrivialOuter<T>
@@ -2291,19 +2294,6 @@ where
 //     variants: [
 //         _: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<NeedsBound<TraitClause1::A>[TraitClause1::ImpliedClause1, TraitClause2]>())),
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `TrivialOuter<u8>[{built_in impl Sized for u8}, impl_Tr_for_u8, impl_Unimpl_for_u64]`:
-//     size: 1usize,
-//     align: 1usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
 //             inhabited: true,
 //             tagger: [],
 //         },

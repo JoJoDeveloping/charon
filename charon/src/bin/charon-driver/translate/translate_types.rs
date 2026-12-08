@@ -142,6 +142,9 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             let ty = self
                 .translate_ty_inner(span, frontend_ty)
                 .unwrap_or_else(|e| TyKind::Error(e.msg).into_ty());
+            if self.options.collect_instantiated_layouts {
+                self.record_monomorphic_layout(frontend_ty, &ty);
+            }
             self.innermost_binder_mut().type_trans_cache.insert(
                 frontend_ty.clone(),
                 ty.clone().replace_erased_regions(|| Region::Erased),
@@ -151,15 +154,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         if let Some(v) = &mut self.lifetime_freshener {
             // We might be reusing a value from cache: we must refresh the erased & body regions.
             ty = ty.replace_erased_regions(|| Region::Body(v.push(())));
-        }
-        if self.options.collect_instantiated_layouts && !self.recording_mono_layouts {
-            // Avoid cycles from recursing into all mentioned types
-            self.recording_mono_layouts = true;
-            // Drop the lifetime freshener, so regions are erased and can be used as keys.
-            let lifetime_freshener = self.lifetime_freshener.take();
-            self.record_monomorphic_layout(span, frontend_ty, &ty);
-            self.lifetime_freshener = lifetime_freshener;
-            self.recording_mono_layouts = false;
         }
         Ok(ty)
     }
@@ -361,8 +355,9 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         Ok(kind.into_ty())
     }
 
-    /// If `ty` is monomorphic, record its computed layout for `TypeDecl::monomorphic_layouts`.
-    fn record_monomorphic_layout(&mut self, span: Span, frontend_ty: &front::Ty<'tcx>, ty: &Ty) {
+    /// If `ty` is monomorphic, record it for `collect_transitive_monomorphic_layouts` so all
+    /// reachable instances are expanded and evaluated uniformly in an empty `ParamEnv`.
+    fn record_monomorphic_layout(&mut self, frontend_ty: &front::Ty<'tcx>, ty: &Ty) {
         if
         // Select types that have a `TypeDecl`...
         let TyKind::Adt(tref) = ty.kind()
@@ -373,14 +368,18 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             | front::TyKind::Closure(front::ClosureTy { item }) = frontend_ty.kind()
             // ...instantiated with monomorphic arguments
             && !item.mentions_non_lt_param
-            && let tref = tref.clone().replace_regions(|| Region::Erased)
+            && let tref_info = tref.clone().replace_regions(|| Region::Erased).type_info()
             // ...where the type doesn't mention any in-scope clauses
-            && tref.type_info().is_closed()
-            // ...and hasn't been seen yet
-            && !self.monomorphic_layouts.contains_key(&tref)
-            && let Some(layout) = self.translate_layout(span, item, None)
+            && tref_info.is_closed()
+            && !tref_info.mentions_unknown_trait_ref()
         {
-            self.monomorphic_layouts.insert(tref, layout);
+            let frontend_state = self.frontend_state_with_id();
+            let rustc_ty = item
+                .def_id
+                .type_of(frontend_state)
+                .instantiate(self.t_ctx.tcx, item.rustc_args(frontend_state))
+                .skip_normalization();
+            self.t_ctx.monomorphic_layout_tys.push(rustc_ty);
         }
     }
 
@@ -879,20 +878,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let align = Size::from_expr(align.normalize(Some(&self.translated), None, false));
         let layout = ty_layout.layout;
 
-        // Record the layout of all fields, if using `--collect-instantiated-layouts`
-        let record_field_layouts = |this: &mut Self, variant: ty::layout::TyAndLayout<'tcx>| {
-            if this.recording_mono_layouts {
-                for i in 0..variant.fields.count() {
-                    let field_ty = variant.field(&layout_cx, i).ty;
-                    if let Ok(frontend_ty) = this.catch_sinto(span, &field_ty)
-                        && let Ok(ty) = this.translate_ty(span, &frontend_ty)
-                    {
-                        this.record_monomorphic_layout(span, &frontend_ty, &ty);
-                    }
-                }
-            }
-        };
-
         let num_variants = match ty.variant_range(self.t_ctx.tcx) {
             Some(range) => range.end.index(),
             None => match layout.fields() {
@@ -990,8 +975,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let mut children = Vec::new();
 
                 for (id, variant_layout) in variants.iter_enumerated() {
-                    record_field_layouts(self, ty_layout.for_variant(&layout_cx, id));
-
                     let variant_id = self.translate_variant_id(id);
                     let taginfo = taginfo_for_variant(id);
                     let variant_inhabited = self
@@ -1090,8 +1073,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let variant_id = self.translate_variant_id(*index);
                 match layout.fields() {
                     r_abi::FieldsShape::Arbitrary { .. } | r_abi::FieldsShape::Union(_) => {
-                        record_field_layouts(self, ty_layout);
-
                         let variant_inhabited = self
                             .translate_inhabited_predicate(span, rustc_variant_inhabited(*index))
                             .ok()?;

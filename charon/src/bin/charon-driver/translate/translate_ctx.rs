@@ -187,6 +187,9 @@ pub struct TranslateCtx<'tcx> {
     pub lt_mutability_computer: LifetimeMutabilityComputer,
     /// The layouts of the monomorphic instances of the type declarations, for `--collect-instantiated-layouts`.
     pub monomorphic_layouts: SeqHashMap<TypeDeclRef, Layout>,
+    /// Rustc types for closed monomorphic generic ADTs/tuples/closures observed during translation,
+    /// seeded into `collect_transitive_monomorphic_layouts`.
+    pub monomorphic_layout_tys: Vec<rustc_middle::ty::Ty<'tcx>>,
     /// The `DefId`s of the intrinsics we resolved by name.
     pub intrinsic_def_ids: HashMap<rustc_span::Symbol, RDefId>,
 }
@@ -268,11 +271,6 @@ pub(crate) struct ItemTransCtx<'tcx, 'ctx> {
     pub binding_levels: BindingStack<BindingLevel<'tcx>>,
     /// When `Some`, translate any erased lifetime to a fresh `Region::Body` lifetime.
     pub lifetime_freshener: Option<IndexMap<RegionId, ()>>,
-    /// With `--collect-instantiated-layouts`, we instantiate all fields of reachable monomorphic types. However
-    /// we don't want to also translate these types' layouts, as it could cause cycles (like in
-    /// `struct S<T>(Box<S<(T, T)>>)`). So when this flag is set, we stop recursing into monomorphic
-    /// layouts, to avoid that.
-    pub recording_mono_layouts: bool,
 }
 
 /// Translates `T` into `U` using `frontend`'s `SInto` trait, catching any frontend panics.
@@ -387,7 +385,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             error_on_trait_proof_error: true,
             binding_levels: Default::default(),
             lifetime_freshener: None,
-            recording_mono_layouts: false,
         }
     }
 

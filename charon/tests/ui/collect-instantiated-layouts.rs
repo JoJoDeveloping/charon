@@ -19,7 +19,7 @@ fn const_block() {
     let _ = const { size_of::<Option<&u8>>() };
 }
 
-// here too, we won't reach `Option<&u8>`
+// transitively reachable through generic instantiation, so `Option<&u8>` is recorded
 fn doc_example() {
     fn foo<T>() -> usize {
         size_of::<Option<T>>()
@@ -116,7 +116,9 @@ fn do_check() {
     check_equal::<Option<&u64>>(const { size_of::<Option<&u64>>() })
 }
 
-// `S<u8>` depends on the clauses of `trivial_clause` (here its field is `u64`), so we don't record it.
+// `S<u8>` is evaluated in the empty environment, so it records its real global layout (`u8`),
+// ignoring `trivial_clause`'s `where u8: Tr<A = u64>`. Meanwhile `S2<u8>` relies on an unimplemented
+// trait clause, so it is not recorded.
 trait Tr {
     type A;
 }

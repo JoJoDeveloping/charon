@@ -41,6 +41,57 @@ where
 //         },
 //     ],
 //     repr(Rust),
+// layout of `Option<u8>[{built_in impl Sized for u8}]`:
+//     size: 2usize,
+//     align: 1usize,
+//     discriminator: read at offset 0 { 0u8 => None, 1u8 => Some, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0u8],
+//         },
+//         Some: {
+//             offset of _0: 1,
+//             inhabited: true,
+//             tagger: [0 := 1u8],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Option<bool>[{built_in impl Sized for bool}]`:
+//     size: 1usize,
+//     align: 1usize,
+//     discriminator: read at offset 0 { 2u8 => None, 3u8..=255u8 => invalid, _ => Some },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 2u8],
+//         },
+//         Some: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Option<u16>[{built_in impl Sized for u16}]`:
+//     size: 4usize,
+//     align: 2usize,
+//     discriminator: read at offset 0 { 0u16 => None, 1u16 => Some, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0u16],
+//         },
+//         Some: {
+//             offset of _0: 2,
+//             inhabited: true,
+//             tagger: [0 := 1u16],
+//         },
+//     ],
+//     repr(Rust),
 // layout of `Option<&'_ u32>[{built_in impl Sized for &'_ u32}]`:
 //     size: 8usize,
 //     align: 8usize,
@@ -216,7 +267,7 @@ fn use_holders<'_0, '_1>(_1: ArrayHolder<u8>[{built_in impl Sized for u8}], _2: 
     let mut _1: ArrayHolder<u8>[{built_in impl Sized for u8}]; // arg #1
     let mut _2: NestedArrayHolder<bool>[{built_in impl Sized for bool}]; // arg #2
     let mut _3: &'1 SliceHolder<u16>[{built_in impl Sized for u16}]; // arg #3
-    let mut _4: DirectHolder<&'9 u32>[{built_in impl Sized for &'9 u32}]; // arg #4
+    let mut _4: DirectHolder<&'10 u32>[{built_in impl Sized for &'10 u32}]; // arg #4
 
     storage_live(_0)
     _0 = ()

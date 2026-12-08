@@ -64,6 +64,23 @@ where
 //         },
 //     ],
 //     repr(Rust),
+// layout of `Option<bool>[{built_in impl Sized for bool}, {built_in impl Destruct for bool}]`:
+//     size: 1usize,
+//     align: 1usize,
+//     discriminator: read at offset 0 { 2u8 => None, 3u8..=255u8 => invalid, _ => Some },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 2u8],
+//         },
+//         Some: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
 
 // Full name: core::option::Option::{impl Destruct for Option<T>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn impl_Destruct_for_Option::drop_glue<'_0, T>(_1: &'_0 mut Option<T>[TraitClause0, TraitClause1])

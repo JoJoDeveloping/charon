@@ -1214,6 +1214,7 @@ pub fn translate<'tcx>(
         exported_foreign_items: Default::default(),
         lt_mutability_computer: Default::default(),
         monomorphic_layouts: Default::default(),
+        monomorphic_layout_tys: Default::default(),
         intrinsic_def_ids: Default::default(),
     };
     ctx.register_target_info();
@@ -1420,6 +1421,10 @@ pub fn translate<'tcx>(
             id,
             generics: Box::new(GenericArgs::empty()),
         });
+    }
+
+    if ctx.options.collect_instantiated_layouts {
+        ctx.collect_transitive_monomorphic_layouts();
     }
 
     // Save all the monomorphic layouts we encountered during translation.
