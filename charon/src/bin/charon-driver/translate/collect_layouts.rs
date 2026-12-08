@@ -24,6 +24,7 @@ use rustc_hir::def::DefKind;
 use rustc_hir::def_id::DefId as RDefId;
 use rustc_middle::mir;
 use rustc_middle::mir::visit::Visitor as _;
+use rustc_middle::traits::ImplSource;
 use rustc_middle::ty::{self, CallerBoundsIterator as _, TyCtxt, TypeVisitableExt as _};
 use rustc_trait_elaboration::{erase_and_norm, erase_free_regions};
 
@@ -36,6 +37,27 @@ use super::translate_ctx::{ItemOrModuleId, ItemTransCtx, TranslateCtx};
 use super::translate_generics::BindingLevel;
 
 const MAX_MONO_INSTANCES: usize = 100_000;
+const MAX_DROP_TY_NODES: usize = 4_096;
+
+/// Non-deduplicating type-tree size check (`ty.walk()` deduplicates shared subtrees, so an
+/// exponential tuple DAG like `GrowBox<((u8, u8), ...)>` looks small to `ty.walk()` but blows up
+/// `erase_free_regions` and rustc's `needs_drop_components`).
+fn ty_tree_exceeds(ty: ty::Ty<'_>, budget: &mut usize) -> bool {
+    if *budget == 0 {
+        return true;
+    }
+    *budget -= 1;
+    match ty.kind() {
+        ty::Tuple(elems) => elems.iter().any(|t| ty_tree_exceeds(t, budget)),
+        ty::Adt(_, args) | ty::Closure(_, args) => args.types().any(|t| ty_tree_exceeds(t, budget)),
+        ty::Array(elem, _)
+        | ty::Slice(elem)
+        | ty::Pat(elem, _)
+        | ty::Ref(_, elem, _)
+        | ty::RawPtr(elem, _) => ty_tree_exceeds(*elem, budget),
+        _ => false,
+    }
+}
 
 fn is_resolvable_instance_def_kind(kind: DefKind) -> bool {
     matches!(
@@ -60,6 +82,7 @@ struct CollectorState<'tcx> {
     translated_body_defs: HashSet<RDefId>,
     worklist: VecDeque<ty::Instance<'tcx>>,
     visited_instances: HashSet<ty::Instance<'tcx>>,
+    visited_drop_tys: HashSet<ty::Ty<'tcx>>,
     /// The set of monomorphized types we have visited and for which
     /// the result has been added to `collected_tys`. This is a
     /// superset of `expanded_with_ptrs`.
@@ -94,6 +117,72 @@ impl<'tcx> CollectorState<'tcx> {
         }
     }
 
+    /// Iteratively enqueue custom `Drop::drop` impls for `root_ty` and any owned components that
+    /// drop glue will drop (structs, enums, tuples, arrays, slices, closure upvars, and `Box`),
+    /// bounded in depth and type-tree size to terminate on invalid polymorphic `Box` recursion.
+    fn enqueue_drops_of_ty(&mut self, root_ty: ty::Ty<'tcx>) {
+        let mut stack = vec![(root_ty, 0usize)];
+        while let Some((ty, depth)) = stack.pop() {
+            if !self.tcx.recursion_limit().value_within_limit(depth)
+                || self.visited_drop_tys.len() >= MAX_MONO_INSTANCES
+                || ty_tree_exceeds(ty, &mut { MAX_DROP_TY_NODES })
+            {
+                continue;
+            }
+            let ty = self.normalize_mono_ty(ty);
+            if !ty.needs_drop(self.tcx, self.typing_env) || !self.visited_drop_tys.insert(ty) {
+                continue;
+            }
+            let next_depth = depth + 1;
+            match ty.kind() {
+                ty::Adt(adt, args) => {
+                    if adt.is_manually_drop() {
+                        continue;
+                    }
+                    if let Some(destructor) = adt.destructor(self.tcx)
+                        && self.translated_body_defs.contains(&destructor.did)
+                        && let Some(drop_trait) = self.tcx.lang_items().drop_trait()
+                        && let Some(drop_method) = self
+                            .tcx
+                            .associated_items(drop_trait)
+                            .in_definition_order()
+                            .next()
+                    {
+                        // Resolve `<ty as Drop>::drop` so `Instance::try_resolve` computes the
+                        // `impl Drop` args (which can differ from the ADT's args, e.g. extra lifetimes).
+                        self.enqueue_def(drop_method.def_id, self.tcx.mk_args(&[ty.into()]));
+                    }
+                    if adt.is_box() {
+                        // `Box<T, A>` owns `T` behind a raw pointer (`needs_drop` is false on `*const T`),
+                        // so traverse explicitly into the pointee and allocator.
+                        stack.push((args.type_at(0), next_depth));
+                        for arg_ty in args.types().skip(1) {
+                            stack.push((arg_ty, next_depth));
+                        }
+                    } else if !adt.is_union() {
+                        for f in adt.all_fields() {
+                            stack.push((f.ty(self.tcx, *args).skip_normalization(), next_depth));
+                        }
+                    }
+                }
+                ty::Tuple(elems) => {
+                    for elem in *elems {
+                        stack.push((elem, next_depth));
+                    }
+                }
+                ty::Array(elem, _) | ty::Slice(elem) | ty::Pat(elem, _) => {
+                    stack.push((*elem, next_depth));
+                }
+                ty::Closure(_, args) => {
+                    for upvar_ty in args.as_closure().upvar_tys() {
+                        stack.push((upvar_ty, next_depth));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
     fn enqueue_instance(&mut self, inst: ty::Instance<'tcx>) {
         if self.visited_instances.len() >= MAX_MONO_INSTANCES {
             return;
@@ -110,6 +199,47 @@ impl<'tcx> CollectorState<'tcx> {
         };
         if should_visit && self.visited_instances.insert(inst) {
             self.worklist.push_back(inst);
+        }
+    }
+
+    /// Unwrap pointer / `CoerceUnsized` smart-pointer layers and walk struct tails in lockstep to
+    /// find the concrete source tail and `dyn Trait` target tail of an unsizing coercion.
+    fn unsized_dyn_tail(
+        &self,
+        mut src_ty: ty::Ty<'tcx>,
+        mut tgt_ty: ty::Ty<'tcx>,
+    ) -> Option<(ty::Ty<'tcx>, ty::Ty<'tcx>)> {
+        loop {
+            if let (Some(src), Some(tgt)) = (src_ty.builtin_deref(true), tgt_ty.builtin_deref(true))
+            {
+                return Some(self.tcx.struct_lockstep_tails_raw(src, tgt, |ty| {
+                    self.normalize_mono_ty(ty.skip_normalization())
+                }));
+            }
+            match (src_ty.kind(), tgt_ty.kind()) {
+                (ty::Adt(def, src_args), ty::Adt(_, tgt_args)) => {
+                    let coerce_trait = self.tcx.lang_items().coerce_unsized_trait()?;
+                    let tref = ty::TraitRef::new(self.tcx, coerce_trait, [src_ty, tgt_ty]);
+                    let Ok(ImplSource::UserDefined(impl_data)) = self
+                        .tcx
+                        .codegen_select_candidate(self.typing_env.as_query_input(tref))
+                    else {
+                        return None;
+                    };
+                    let info = self.tcx.coerce_unsized_info(impl_data.impl_def_id).ok()?;
+                    let ty::adjustment::CustomCoerceUnsized::Struct(i) = info.custom_kind?;
+                    let field = &def.non_enum_variant().fields[i];
+                    src_ty =
+                        self.normalize_mono_ty(field.ty(self.tcx, *src_args).skip_normalization());
+                    tgt_ty =
+                        self.normalize_mono_ty(field.ty(self.tcx, *tgt_args).skip_normalization());
+                }
+                (ty::Pat(a, _), ty::Pat(b, _)) => {
+                    src_ty = *a;
+                    tgt_ty = *b;
+                }
+                _ => return None,
+            }
         }
     }
 
@@ -203,17 +333,22 @@ impl<'tcx> CollectorState<'tcx> {
     }
 
     fn visit_body(&mut self, body: &mir::Body<'tcx>, args: ty::GenericArgs<'tcx>) {
-        let mut visitor = MirLayoutVisitor { state: self, args };
+        let mut visitor = MirLayoutVisitor {
+            state: self,
+            body,
+            args,
+        };
         visitor.visit_body(body);
     }
 }
 
-struct MirLayoutVisitor<'a, 'tcx> {
+struct MirLayoutVisitor<'a, 'b, 'tcx> {
     state: &'a mut CollectorState<'tcx>,
+    body: &'b mir::Body<'tcx>,
     args: ty::GenericArgs<'tcx>,
 }
 
-impl<'tcx> MirLayoutVisitor<'_, 'tcx> {
+impl<'tcx> MirLayoutVisitor<'_, '_, 'tcx> {
     fn subst<T: ty::TypeFoldable<TyCtxt<'tcx>> + Copy>(&self, value: T) -> T {
         let value = ty::EarlyBinder::bind(self.state.tcx, value)
             .instantiate(self.state.tcx, self.args)
@@ -226,7 +361,7 @@ impl<'tcx> MirLayoutVisitor<'_, 'tcx> {
     }
 }
 
-impl<'tcx> mir::visit::Visitor<'tcx> for MirLayoutVisitor<'_, 'tcx> {
+impl<'tcx> mir::visit::Visitor<'tcx> for MirLayoutVisitor<'_, '_, 'tcx> {
     fn visit_ty(&mut self, ty: ty::Ty<'tcx>, _ctx: mir::visit::TyContext) {
         let mono_ty = self.subst(ty);
         self.state.expand_ty(mono_ty, true);
@@ -249,6 +384,46 @@ impl<'tcx> mir::visit::Visitor<'tcx> for MirLayoutVisitor<'_, 'tcx> {
                 self.state.visit_body(&pbody, uv_args);
             } else {
                 self.state.enqueue_def(uv.def, uv_args);
+            }
+        }
+    }
+
+    fn visit_terminator(&mut self, terminator: &mir::Terminator<'tcx>, location: mir::Location) {
+        self.super_terminator(terminator, location);
+        if let mir::TerminatorKind::Drop { place, .. } = &terminator.kind {
+            let mono_ty = self.subst(place.ty(&self.body.local_decls, self.state.tcx).ty);
+            self.state.expand_ty(mono_ty, true);
+            self.state.enqueue_drops_of_ty(mono_ty);
+        }
+    }
+
+    fn visit_rvalue(&mut self, rvalue: &mir::Rvalue<'tcx>, location: mir::Location) {
+        self.super_rvalue(rvalue, location);
+        if let mir::Rvalue::Cast(
+            mir::CastKind::PointerCoercion(ty::adjustment::PointerCoercion::Unsize, _),
+            operand,
+            target_ty,
+        ) = rvalue
+        {
+            let mono_src = self.subst(operand.ty(&self.body.local_decls, self.state.tcx));
+            let mono_tgt = self.subst(*target_ty);
+            if let Some((src_tail, tgt_tail)) = self.state.unsized_dyn_tail(mono_src, mono_tgt)
+                && !matches!(src_tail.kind(), ty::Dynamic(..))
+                && let ty::Dynamic(preds, _) = tgt_tail.kind()
+            {
+                if let Some(principal) = preds.principal() {
+                    let poly_tref = principal.with_self_ty(self.state.tcx, src_tail);
+                    let tref = self
+                        .state
+                        .tcx
+                        .instantiate_bound_regions_with_erased(poly_tref);
+                    for entry in self.state.tcx.vtable_entries(tref) {
+                        if let ty::VtblEntry::Method(inst) = entry {
+                            self.state.enqueue_instance(*inst);
+                        }
+                    }
+                }
+                self.state.enqueue_drops_of_ty(src_tail);
             }
         }
     }
@@ -346,6 +521,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 translated_body_defs,
                 worklist: VecDeque::new(),
                 visited_instances: HashSet::default(),
+                visited_drop_tys: HashSet::default(),
                 expanded_with_ptrs: HashSet::default(),
                 expanded_by_value: HashSet::default(),
                 collected_tys: Vec::new(),

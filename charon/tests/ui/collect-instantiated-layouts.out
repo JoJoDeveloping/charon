@@ -112,6 +112,84 @@ where
     Outlives0: (Self: '_0),
 = <opaque>
 
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+    _0: A,
+    _1: B,
+}
+// layout:
+//     size: ? (guaranteed: at_least(align_to(max((offset_of((_, _)<A, B>[TraitClause0]._0) + size_of::<A>()), (offset_of((_, _)<A, B>[TraitClause0]._1) + size_of::<B>())), max(align_of::<A>(), align_of::<B>())))),
+//     align: ? (guaranteed: at_least(max(align_of::<A>(), align_of::<B>()))),
+//     discriminator: none,
+//     inhabited: (if_inhabited(A) && if_inhabited(B)),
+//     variants: [
+//         _: {
+//             offset of _0: ? (guaranteed: aligned(align_of::<A>())),
+//             offset of _1: ? (guaranteed: aligned(align_of::<B>())),
+//             inhabited: (if_inhabited(A) && if_inhabited(B)),
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `(u8, &'_ u32)`:
+//     size: 16usize,
+//     align: 8usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             offset of _1: 8,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `(u8, u8)`:
+//     size: 2usize,
+//     align: 1usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             offset of _1: 1,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `((u8, u8), (u8, u8))`:
+//     size: 4usize,
+//     align: 1usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             offset of _1: 2,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `(u8, u16)`:
+//     size: 4usize,
+//     align: 2usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             offset of _1: 2,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
 // Full name: core::option::Option
 #[lang_item(Option)]
 #[diagnostic_item("Option")]
@@ -258,6 +336,159 @@ where
 //         },
 //     ],
 //     repr(Rust),
+// layout of `Option<i64>[{built_in impl Sized for i64}]`:
+//     size: 16usize,
+//     align: 8usize,
+//     discriminator: read at offset 0 { 0u64 => None, 1u64 => Some, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0u64],
+//         },
+//         Some: {
+//             offset of _0: 8,
+//             inhabited: true,
+//             tagger: [0 := 1u64],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Option<i8>[{built_in impl Sized for i8}]`:
+//     size: 2usize,
+//     align: 1usize,
+//     discriminator: read at offset 0 { 0u8 => None, 1u8 => Some, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0u8],
+//         },
+//         Some: {
+//             offset of _0: 1,
+//             inhabited: true,
+//             tagger: [0 := 1u8],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Option<usize>[{built_in impl Sized for usize}]`:
+//     size: 16usize,
+//     align: 8usize,
+//     discriminator: read at offset 0 { 0u64 => None, 1u64 => Some, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0u64],
+//         },
+//         Some: {
+//             offset of _0: 8,
+//             inhabited: true,
+//             tagger: [0 := 1u64],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Option<isize>[{built_in impl Sized for isize}]`:
+//     size: 16usize,
+//     align: 8usize,
+//     discriminator: read at offset 0 { 0u64 => None, 1u64 => Some, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0u64],
+//         },
+//         Some: {
+//             offset of _0: 8,
+//             inhabited: true,
+//             tagger: [0 := 1u64],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Option<u16>[{built_in impl Sized for u16}]`:
+//     size: 4usize,
+//     align: 2usize,
+//     discriminator: read at offset 0 { 0u16 => None, 1u16 => Some, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0u16],
+//         },
+//         Some: {
+//             offset of _0: 2,
+//             inhabited: true,
+//             tagger: [0 := 1u16],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Option<u128>[{built_in impl Sized for u128}]`:
+//     size: 32usize,
+//     align: 16usize,
+//     discriminator: read at offset 0 { 0u128 => None, 1u128 => Some, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0u128],
+//         },
+//         Some: {
+//             offset of _0: 16,
+//             inhabited: true,
+//             tagger: [0 := 1u128],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Option<char>[{built_in impl Sized for char}]`:
+//     size: 4usize,
+//     align: 4usize,
+//     discriminator: read at offset 0 { 1114112u32..=4294967294u32 => invalid, 4294967295u32 => None, _ => Some },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 4294967295u32],
+//         },
+//         Some: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Option<u64>[{built_in impl Sized for u64}]`:
+//     size: 16usize,
+//     align: 8usize,
+//     discriminator: read at offset 0 { 0u64 => None, 1u64 => Some, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0u64],
+//         },
+//         Some: {
+//             offset of _0: 8,
+//             inhabited: true,
+//             tagger: [0 := 1u64],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Option<(u8, u16)>[{built_in impl Sized for (u8, u16)}]`:
+//     size: 6usize,
+//     align: 2usize,
+//     discriminator: read at offset 0 { 0u16 => None, 1u16 => Some, _ => invalid },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0u16],
+//         },
+//         Some: {
+//             offset of _0: 2,
+//             inhabited: true,
+//             tagger: [0 := 1u16],
+//         },
+//     ],
+//     repr(Rust),
 // layout of `Option<i128>[{built_in impl Sized for i128}]`:
 //     size: 32usize,
 //     align: 16usize,
@@ -365,84 +596,6 @@ pub struct Global {}
 //     inhabited: true,
 //     variants: [
 //         _: {
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-
-struct (_, _)<A, B>
-where
-    TraitClause0: (A: Sized),
-{
-    _0: A,
-    _1: B,
-}
-// layout:
-//     size: ? (guaranteed: at_least(align_to(max((offset_of((_, _)<A, B>[TraitClause0]._0) + size_of::<A>()), (offset_of((_, _)<A, B>[TraitClause0]._1) + size_of::<B>())), max(align_of::<A>(), align_of::<B>())))),
-//     align: ? (guaranteed: at_least(max(align_of::<A>(), align_of::<B>()))),
-//     discriminator: none,
-//     inhabited: (if_inhabited(A) && if_inhabited(B)),
-//     variants: [
-//         _: {
-//             offset of _0: ? (guaranteed: aligned(align_of::<A>())),
-//             offset of _1: ? (guaranteed: aligned(align_of::<B>())),
-//             inhabited: (if_inhabited(A) && if_inhabited(B)),
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `(u8, &'_ u32)`:
-//     size: 16usize,
-//     align: 8usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             offset of _1: 8,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `(u8, u8)`:
-//     size: 2usize,
-//     align: 1usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             offset of _1: 1,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `((u8, u8), (u8, u8))`:
-//     size: 4usize,
-//     align: 1usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             offset of _1: 2,
-//             inhabited: true,
-//             tagger: [],
-//         },
-//     ],
-//     repr(Rust),
-// layout of `(u8, u16)`:
-//     size: 4usize,
-//     align: 2usize,
-//     discriminator: _,
-//     inhabited: true,
-//     variants: [
-//         _: {
-//             offset of _0: 0,
-//             offset of _1: 2,
 //             inhabited: true,
 //             tagger: [],
 //         },
