@@ -929,7 +929,15 @@ impl DefId {
         let tcx = s.base().tcx;
         match &self.base {
             DefIdBase::Real(def_id) => {
-                GenericParams::from_rustc(&s.base_state(), tcx.generics_of(*def_id))
+                if self.can_have_generics(s) {
+                    GenericParams::from_rustc(&s.base_state(), tcx.generics_of(*def_id))
+                } else {
+                    GenericParams {
+                        parent: None,
+                        parent_count: 0,
+                        own_params: &[],
+                    }
+                }
             }
             DefIdBase::Synthetic(synthetic) => {
                 GenericParams::from_rustc(&s.base_state(), synthetic.generics_of(s))
