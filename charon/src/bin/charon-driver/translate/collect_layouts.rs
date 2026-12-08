@@ -80,6 +80,15 @@ struct CollectorState<'tcx> {
     /// fields/variants in `ctx.translated`, as opposed to `Opaque`).
     translated_adt_defs: HashMap<RDefId, bool>,
     translated_body_defs: HashSet<RDefId>,
+    synced_type_count: usize,
+    synced_fun_count: usize,
+    synced_global_count: usize,
+    // Reached before their defining item existed in `ctx.translated`; drained straight into
+    // `collected_tys` / `worklist` if a layout-driven translation adds that definition later.
+    pending_adt_tys: HashMap<RDefId, Vec<ty::Ty<'tcx>>>,
+    pending_ty_count: usize,
+    pending_body_instances: HashMap<RDefId, Vec<ty::Instance<'tcx>>>,
+    deferred_instances: HashSet<ty::Instance<'tcx>>,
     worklist: VecDeque<ty::Instance<'tcx>>,
     visited_instances: HashSet<ty::Instance<'tcx>>,
     visited_drop_tys: HashSet<ty::Ty<'tcx>>,
@@ -91,6 +100,7 @@ struct CollectorState<'tcx> {
     /// "follow-pointers" mode, i.e. where we also recursed into pointees
     /// while visiting.
     expanded_with_ptrs: HashSet<ty::Ty<'tcx>>,
+    total_collected: usize,
     collected_tys: Vec<ty::Ty<'tcx>>,
 }
 
@@ -139,8 +149,7 @@ impl<'tcx> CollectorState<'tcx> {
                     if adt.is_manually_drop() {
                         continue;
                     }
-                    if let Some(destructor) = adt.destructor(self.tcx)
-                        && self.translated_body_defs.contains(&destructor.did)
+                    if adt.destructor(self.tcx).is_some()
                         && let Some(drop_trait) = self.tcx.lang_items().drop_trait()
                         && let Some(drop_method) = self
                             .tcx
@@ -187,23 +196,91 @@ impl<'tcx> CollectorState<'tcx> {
         if self.visited_instances.len() >= MAX_MONO_INSTANCES {
             return;
         }
-        let should_visit = match inst.def {
-            ty::InstanceKind::Item(def_id) => {
-                !self.tcx.is_foreign_item(def_id)
-                    && (self.translated_body_defs.contains(&def_id)
-                        // Inline `const { ... }` blocks are inlined into their enclosing Charon
-                        // bodies rather than appearing in `global_decls`.
-                        || matches!(self.tcx.def_kind(def_id), DefKind::AnonConst))
-            }
-            _ => false,
+        let ty::InstanceKind::Item(def_id) = inst.def else {
+            return;
         };
-        if should_visit && self.visited_instances.insert(inst) {
-            self.worklist.push_back(inst);
+        if self.tcx.is_foreign_item(def_id) {
+            return;
+        }
+        if self.translated_body_defs.contains(&def_id)
+            // Inline `const { ... }` blocks are inlined into their enclosing Charon
+            // bodies rather than appearing in `global_decls`.
+            || matches!(self.tcx.def_kind(def_id), DefKind::AnonConst)
+        {
+            if self.visited_instances.insert(inst) {
+                self.worklist.push_back(inst);
+            }
+        } else if self.deferred_instances.len() < MAX_MONO_INSTANCES
+            && self.deferred_instances.insert(inst)
+        {
+            self.pending_body_instances
+                .entry(def_id)
+                .or_default()
+                .push(inst);
         }
     }
 
-    /// Unwrap pointer / `CoerceUnsized` smart-pointer layers and walk struct tails in lockstep to
-    /// find the concrete source tail and `dyn Trait` target tail of an unsizing coercion.
+    fn flush_pending_adts(&mut self, tys: Vec<ty::Ty<'tcx>>, is_transparent: bool) {
+        self.pending_ty_count -= tys.len();
+        for ty in tys {
+            let has_non_lt_args = match ty.kind() {
+                ty::Adt(_, args) => args
+                    .iter()
+                    .any(|a| !matches!(a.kind(), ty::GenericArgKind::Lifetime(_))),
+                ty::Closure(_, args) => args
+                    .as_closure()
+                    .parent_args()
+                    .iter()
+                    .any(|a| !matches!(a.kind(), ty::GenericArgKind::Lifetime(_))),
+                _ => false,
+            };
+            if has_non_lt_args && self.total_collected < MAX_MONO_INSTANCES {
+                self.total_collected += 1;
+                self.collected_tys.push(ty);
+            }
+            if is_transparent && let ty::Adt(adt, args) = ty.kind() {
+                let follow_ptrs = self.expanded_with_ptrs.contains(&ty);
+                for f in adt.all_fields() {
+                    self.expand_ty(f.ty(self.tcx, *args).skip_normalization(), follow_ptrs);
+                }
+            }
+        }
+    }
+
+    fn register_body_def(&mut self, def_id: RDefId, new_roots: &mut Vec<RDefId>) {
+        if !self.translated_body_defs.insert(def_id) {
+            return;
+        }
+        if let Some(pending) = self.pending_body_instances.remove(&def_id) {
+            for inst in pending {
+                self.deferred_instances.remove(&inst);
+                self.enqueue_instance(inst);
+            }
+        }
+        // Seed translated non-closure bodies with no non-lifetime generic parameters and no
+        // non-region `where` clauses (clauses like `where u8: Tr<A = u64>` can alter layouts).
+        if !matches!(self.tcx.def_kind(def_id), DefKind::Closure)
+            && !self
+                .tcx
+                .generics_of(def_id)
+                .requires_monomorphization(self.tcx)
+            && !self
+                .tcx
+                .param_env(def_id)
+                .caller_bounds()
+                .all_clauses_interned(self.tcx)
+                .iter()
+                .any(|clause| {
+                    !matches!(
+                        clause.kind().skip_binder(),
+                        ty::ClauseKind::RegionOutlives(_) | ty::ClauseKind::TypeOutlives(_)
+                    )
+                })
+        {
+            new_roots.push(def_id);
+        }
+    }
+
     fn unsized_dyn_tail(
         &self,
         mut src_ty: ty::Ty<'tcx>,
@@ -246,7 +323,7 @@ impl<'tcx> CollectorState<'tcx> {
     /// Recursively collect `ty` and all of its embedded by-value fields. When `follow_ptrs` is
     /// true, also cross one indirection (`&`, `*const`/`*mut`) with `follow_ptrs = false`.
     fn expand_ty(&mut self, ty: ty::Ty<'tcx>, follow_ptrs: bool) {
-        if self.collected_tys.len() >= MAX_MONO_INSTANCES {
+        if self.total_collected >= MAX_MONO_INSTANCES {
             return;
         }
         let ty = self.normalize_mono_ty(ty);
@@ -274,14 +351,19 @@ impl<'tcx> CollectorState<'tcx> {
             ty::Closure(def_id, args) => {
                 self.enqueue_def(*def_id, *args);
                 if first_time
-                    && self.translated_adt_defs.contains_key(def_id)
                     && args
                         .as_closure()
                         .parent_args()
                         .iter()
                         .any(|a| !matches!(a.kind(), ty::GenericArgKind::Lifetime(_)))
                 {
-                    self.collected_tys.push(ty);
+                    if self.translated_adt_defs.contains_key(def_id) {
+                        self.total_collected += 1;
+                        self.collected_tys.push(ty);
+                    } else if self.pending_ty_count < MAX_MONO_INSTANCES {
+                        self.pending_ty_count += 1;
+                        self.pending_adt_tys.entry(*def_id).or_default().push(ty);
+                    }
                 }
                 for upvar_ty in args.as_closure().upvar_tys() {
                     self.expand_ty(upvar_ty, follow_ptrs);
@@ -292,6 +374,7 @@ impl<'tcx> CollectorState<'tcx> {
             }
             ty::Tuple(elems) => {
                 if first_time && !elems.is_empty() {
+                    self.total_collected += 1;
                     self.collected_tys.push(ty);
                 }
                 for elem in *elems {
@@ -309,11 +392,18 @@ impl<'tcx> CollectorState<'tcx> {
                                 .iter()
                                 .any(|a| !matches!(a.kind(), ty::GenericArgKind::Lifetime(_)))
                         {
+                            self.total_collected += 1;
                             self.collected_tys.push(ty);
                         }
                         is_transparent
                     }
-                    None => false,
+                    None => {
+                        if first_time && self.pending_ty_count < MAX_MONO_INSTANCES {
+                            self.pending_ty_count += 1;
+                            self.pending_adt_tys.entry(adt.did()).or_default().push(ty);
+                        }
+                        false
+                    }
                 };
                 if is_transparent {
                     for f in adt.all_fields() {
@@ -430,6 +520,68 @@ impl<'tcx> mir::visit::Visitor<'tcx> for MirLayoutVisitor<'_, '_, 'tcx> {
 }
 
 impl<'tcx> TranslateCtx<'tcx> {
+    /// Register newly populated declarations (including any translated synchronously via
+    /// `get_or_translate`), flushing only the deferred items now unblocked by them.
+    fn sync_translated_items(&self, state: &mut CollectorState<'tcx>, new_roots: &mut Vec<RDefId>) {
+        let tcx = self.tcx;
+        let type_count = self.translated.type_decls.elem_count();
+        if type_count != state.synced_type_count {
+            state.synced_type_count = type_count;
+            for (tid, tdecl) in self.translated.type_decls.iter_enumerated() {
+                if let Some(src) = self.reverse_id_map.get(&ItemId::Type(tid))
+                    && let Some(rdef_id) = src.def_id().as_real_def_id()
+                {
+                    let is_transparent = matches!(
+                        tdecl.kind,
+                        TypeDeclKind::Struct(_) | TypeDeclKind::Enum(_) | TypeDeclKind::Union(_)
+                    );
+                    if state
+                        .translated_adt_defs
+                        .insert(rdef_id, is_transparent)
+                        .is_none()
+                        && let Some(pending) = state.pending_adt_tys.remove(&rdef_id)
+                    {
+                        state.flush_pending_adts(pending, is_transparent);
+                    }
+                }
+            }
+        }
+
+        let fun_count = self.translated.fun_decls.elem_count();
+        if fun_count != state.synced_fun_count {
+            state.synced_fun_count = fun_count;
+            for (fid, fdecl) in self.translated.fun_decls.iter_enumerated() {
+                if matches!(fdecl.body, Body::Unstructured(_) | Body::Structured(_))
+                    && let Some(src) = self.reverse_id_map.get(&ItemId::Fun(fid))
+                {
+                    if let Some(rdef_id) = src.def_id().as_real_def_id()
+                        && is_resolvable_instance_def_kind(tcx.def_kind(rdef_id))
+                    {
+                        state.register_body_def(rdef_id, new_roots);
+                    } else if let Some(rdef_id) = src.def_id().derived_base().as_real_def_id()
+                        && matches!(tcx.def_kind(rdef_id), DefKind::Closure)
+                    {
+                        state.register_body_def(rdef_id, new_roots);
+                    }
+                }
+            }
+        }
+
+        let global_count = self.translated.global_decls.elem_count();
+        if global_count != state.synced_global_count {
+            state.synced_global_count = global_count;
+            for (gid, gdecl) in self.translated.global_decls.iter_enumerated() {
+                if gdecl.item_meta.opacity.is_transparent()
+                    && let Some(src) = self.reverse_id_map.get(&ItemId::Global(gid))
+                    && let Some(rdef_id) = src.def_id().as_real_def_id()
+                    && is_resolvable_instance_def_kind(tcx.def_kind(rdef_id))
+                {
+                    state.register_body_def(rdef_id, new_roots);
+                }
+            }
+        }
+    }
+
     pub(crate) fn collect_transitive_monomorphic_layouts(&mut self) {
         let _guard = charon_lib::timing::scope("collect-transitive-mono-layouts");
         let tcx = self.tcx;
@@ -440,120 +592,60 @@ impl<'tcx> TranslateCtx<'tcx> {
         let owner_item_id = ItemOrModuleId::Module(owner_rdef_id);
         let span = Span::dummy();
 
-        let mut all_seeds = Vec::new();
+        let mut state = CollectorState {
+            tcx,
+            typing_env,
+            translated_adt_defs: HashMap::default(),
+            translated_body_defs: HashSet::default(),
+            synced_type_count: 0,
+            synced_fun_count: 0,
+            synced_global_count: 0,
+            pending_adt_tys: HashMap::default(),
+            pending_ty_count: 0,
+            pending_body_instances: HashMap::default(),
+            deferred_instances: HashSet::default(),
+            worklist: VecDeque::new(),
+            visited_instances: HashSet::default(),
+            visited_drop_tys: HashSet::default(),
+            expanded_with_ptrs: HashSet::default(),
+            expanded_by_value: HashSet::default(),
+            total_collected: 0,
+            collected_tys: Vec::new(),
+        };
         let mut seen_seeds = HashSet::default();
-        for ty in std::mem::take(&mut self.monomorphic_layout_tys) {
-            if seen_seeds.insert(ty) {
-                all_seeds.push(ty);
-            }
-        }
-        let mut recorded_rustc_tys: HashSet<ty::Ty<'tcx>> = HashSet::default();
+        let mut new_roots = Vec::new();
+        self.sync_translated_items(&mut state, &mut new_roots);
 
         loop {
-            let mut translated_adt_defs = HashMap::default();
-            for (tid, tdecl) in self.translated.type_decls.iter_enumerated() {
-                if let Some(src) = self.reverse_id_map.get(&ItemId::Type(tid))
-                    && let Some(rdef_id) = src.def_id().as_real_def_id()
-                {
-                    let is_transparent = matches!(
-                        tdecl.kind,
-                        TypeDeclKind::Struct(_) | TypeDeclKind::Enum(_) | TypeDeclKind::Union(_)
-                    );
-                    translated_adt_defs.insert(rdef_id, is_transparent);
+            // Expand syntactic seeds before enqueueing roots to preserve translation order on the
+            // initial wave and cover concrete types in polymorphic items and signatures.
+            for seeded_ty in std::mem::take(&mut self.monomorphic_layout_tys) {
+                if seen_seeds.insert(seeded_ty) {
+                    state.expand_ty(seeded_ty, true);
                 }
             }
-
-            let mut translated_body_defs = HashSet::default();
-            for (fid, fdecl) in self.translated.fun_decls.iter_enumerated() {
-                if matches!(fdecl.body, Body::Unstructured(_) | Body::Structured(_))
-                    && let Some(src) = self.reverse_id_map.get(&ItemId::Fun(fid))
-                {
-                    if let Some(rdef_id) = src.def_id().as_real_def_id()
-                        && is_resolvable_instance_def_kind(tcx.def_kind(rdef_id))
-                    {
-                        translated_body_defs.insert(rdef_id);
-                    } else if let Some(rdef_id) = src.def_id().derived_base().as_real_def_id()
-                        && matches!(tcx.def_kind(rdef_id), DefKind::Closure)
-                    {
-                        translated_body_defs.insert(rdef_id);
-                    }
-                }
-            }
-            for (gid, gdecl) in self.translated.global_decls.iter_enumerated() {
-                if gdecl.item_meta.opacity.is_transparent()
-                    && let Some(src) = self.reverse_id_map.get(&ItemId::Global(gid))
-                    && let Some(rdef_id) = src.def_id().as_real_def_id()
-                    && is_resolvable_instance_def_kind(tcx.def_kind(rdef_id))
-                {
-                    translated_body_defs.insert(rdef_id);
-                }
-            }
-
-            // Seed monomorphic roots: translated non-closure bodies with no non-lifetime generic
-            // parameters and no non-region `where` clauses (clauses like `where u8: Tr<A = u64>`
-            // can alter layouts).
-            let mut roots: Vec<RDefId> = translated_body_defs
-                .iter()
-                .copied()
-                .filter(|&def_id| {
-                    !matches!(tcx.def_kind(def_id), DefKind::Closure)
-                        && !tcx.generics_of(def_id).requires_monomorphization(tcx)
-                        && !tcx
-                            .param_env(def_id)
-                            .caller_bounds()
-                            .all_clauses_interned(tcx)
-                            .iter()
-                            .any(|clause| {
-                                !matches!(
-                                    clause.kind().skip_binder(),
-                                    ty::ClauseKind::RegionOutlives(_)
-                                        | ty::ClauseKind::TypeOutlives(_)
-                                )
-                            })
-                })
-                .collect();
-            roots.sort_unstable_by_key(|d| (d.krate.as_u32(), d.index.as_u32()));
-
-            let mut state = CollectorState {
-                tcx,
-                typing_env,
-                translated_adt_defs,
-                translated_body_defs,
-                worklist: VecDeque::new(),
-                visited_instances: HashSet::default(),
-                visited_drop_tys: HashSet::default(),
-                expanded_with_ptrs: HashSet::default(),
-                expanded_by_value: HashSet::default(),
-                collected_tys: Vec::new(),
-            };
-
-            // First expand concrete types observed syntactically during translation (preserving
-            // translation order and covering polymorphic items / signatures / monomorphic ADT
-            // fields).
-            for &seeded_ty in &all_seeds {
-                state.expand_ty(seeded_ty, true);
-            }
-
-            for &def_id in &roots {
+            new_roots.sort_unstable_by_key(|d| (d.krate.as_u32(), d.index.as_u32()));
+            for def_id in new_roots.drain(..) {
                 let id_args = ty::GenericArgs::identity_for_item(tcx, def_id);
                 state.enqueue_def(def_id, id_args);
             }
+            if state.worklist.is_empty() && state.collected_tys.is_empty() {
+                break;
+            }
+
             while let Some(inst) = state.worklist.pop_front() {
-                let def_id = inst.def_id();
-                let front_def_id: front::DefId = def_id.sinto(&self.frontend_state);
+                let front_def_id: front::DefId = inst.def_id().sinto(&self.frontend_state);
                 if let Some(body) = get_mir_for_def_id(tcx, &front_def_id) {
                     state.visit_body(&body, inst.args);
                 }
             }
 
-            if !state.collected_tys.is_empty() {
+            let batch = std::mem::take(&mut state.collected_tys);
+            if !batch.is_empty() {
                 let mut bt_ctx = ItemTransCtx::new(owner_item_src.clone(), owner_item_id, self);
                 bt_ctx.binding_levels.push(BindingLevel::new());
                 bt_ctx.error_on_trait_proof_error = false;
-                for mono_ty in state.collected_tys {
-                    if !recorded_rustc_tys.insert(mono_ty) {
-                        continue;
-                    }
+                for mono_ty in batch {
                     if let Ok(front_ty) = bt_ctx.catch_sinto(span, &mono_ty)
                         && let Ok(ty) = bt_ctx.translate_ty(span, &front_ty)
                         && let TyKind::Adt(tref) = ty.kind()
@@ -570,48 +662,15 @@ impl<'tcx> TranslateCtx<'tcx> {
                 }
             }
             // Discard seeds pushed by `bt_ctx.translate_ty` above; only seeds from newly
-            // translated items below matter for another fixpoint pass.
+            // translated items below can introduce unvisited types or roots.
             self.monomorphic_layout_tys.clear();
 
-            let prev_type_count = self.translated.type_decls.elem_count();
-            let mut translated_new_body = false;
             while let Some(item_src) = self.items_to_translate.pop_front() {
                 if self.processed.insert(item_src.clone()) {
                     self.translate_item(&item_src);
-                    match self.id_map.get(&item_src) {
-                        Some(&ItemId::Fun(fid))
-                            if let Some(fdecl) = self.translated.fun_decls.get(fid)
-                                && matches!(
-                                    fdecl.body,
-                                    Body::Unstructured(_) | Body::Structured(_)
-                                ) =>
-                        {
-                            translated_new_body = true;
-                        }
-                        Some(&ItemId::Global(gid))
-                            if let Some(gdecl) = self.translated.global_decls.get(gid)
-                                && gdecl.item_meta.opacity.is_transparent() =>
-                        {
-                            translated_new_body = true;
-                        }
-                        _ => {}
-                    }
                 }
             }
-
-            let mut has_new_seeds = false;
-            for ty in std::mem::take(&mut self.monomorphic_layout_tys) {
-                if seen_seeds.insert(ty) {
-                    all_seeds.push(ty);
-                    has_new_seeds = true;
-                }
-            }
-            if !has_new_seeds
-                && !translated_new_body
-                && self.translated.type_decls.elem_count() == prev_type_count
-            {
-                break;
-            }
+            self.sync_translated_items(&mut state, &mut new_roots);
         }
     }
 }
