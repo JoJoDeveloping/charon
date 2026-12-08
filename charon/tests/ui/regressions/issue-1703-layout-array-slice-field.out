@@ -1,0 +1,231 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::option::Option
+#[lang_item(Option)]
+#[diagnostic_item("Option")]
+pub enum Option<T>
+where
+    TraitClause0: (T: Sized),
+{
+    None,
+    Some { _0: T },
+}
+// layout:
+//     size: ? (guaranteed: at_least(align_to((offset_of(Option<T>[TraitClause0].Some._0) + size_of::<T>()), align_of::<T>()))),
+//     align: ? (guaranteed: at_least(align_of::<T>())),
+//     discriminator: none,
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [],
+//         },
+//         Some: {
+//             offset of _0: ? (guaranteed: aligned(align_of::<T>())),
+//             inhabited: if_inhabited(T),
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `Option<&'_ u32>[{built_in impl Sized for &'_ u32}]`:
+//     size: 8usize,
+//     align: 8usize,
+//     discriminator: read at offset 0 { 0isize => None, _ => Some },
+//     inhabited: true,
+//     variants: [
+//         None: {
+//             inhabited: true,
+//             tagger: [0 := 0isize],
+//         },
+//         Some: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+struct () {}
+// layout:
+//     size: 0usize (guaranteed: at_least(0usize)),
+//     align: 1usize (guaranteed: at_least(1usize)),
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::DirectHolder
+struct DirectHolder<T>
+where
+    TraitClause0: (T: Sized),
+{
+    _0: Option<T>[TraitClause0],
+}
+// layout:
+//     size: ? (guaranteed: at_least(align_to((offset_of(DirectHolder<T>[TraitClause0]._0) + size_of::<Option<T>[TraitClause0]>()), align_of::<Option<T>[TraitClause0]>()))),
+//     align: ? (guaranteed: at_least(align_of::<Option<T>[TraitClause0]>())),
+//     discriminator: none,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: ? (guaranteed: aligned(align_of::<Option<T>[TraitClause0]>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `DirectHolder<&'_ u32>[{built_in impl Sized for &'_ u32}]`:
+//     size: 8usize,
+//     align: 8usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::ArrayHolder
+struct ArrayHolder<T>
+where
+    TraitClause0: (T: Sized),
+{
+    _0: [Option<T>[TraitClause0]; 4usize],
+}
+// layout:
+//     size: ? (guaranteed: at_least(align_to((offset_of(ArrayHolder<T>[TraitClause0]._0) + size_of::<[Option<T>[TraitClause0]; 4usize]>()), align_of::<[Option<T>[TraitClause0]; 4usize]>()))),
+//     align: ? (guaranteed: at_least(align_of::<[Option<T>[TraitClause0]; 4usize]>())),
+//     discriminator: none,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: ? (guaranteed: aligned(align_of::<[Option<T>[TraitClause0]; 4usize]>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `ArrayHolder<u8>[{built_in impl Sized for u8}]`:
+//     size: 8usize,
+//     align: 1usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::NestedArrayHolder
+struct NestedArrayHolder<T>
+where
+    TraitClause0: (T: Sized),
+{
+    _0: [[Option<T>[TraitClause0]; 2usize]; 3usize],
+}
+// layout:
+//     size: ? (guaranteed: at_least(align_to((offset_of(NestedArrayHolder<T>[TraitClause0]._0) + size_of::<[[Option<T>[TraitClause0]; 2usize]; 3usize]>()), align_of::<[[Option<T>[TraitClause0]; 2usize]; 3usize]>()))),
+//     align: ? (guaranteed: at_least(align_of::<[[Option<T>[TraitClause0]; 2usize]; 3usize]>())),
+//     discriminator: none,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: ? (guaranteed: aligned(align_of::<[[Option<T>[TraitClause0]; 2usize]; 3usize]>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `NestedArrayHolder<bool>[{built_in impl Sized for bool}]`:
+//     size: 6usize,
+//     align: 1usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::SliceHolder
+struct SliceHolder<T>
+where
+    TraitClause0: (T: Sized),
+{
+    _0: [Option<T>[TraitClause0]],
+}
+// layout:
+//     size: ? (guaranteed: at_least(align_to((offset_of(SliceHolder<T>[TraitClause0]._0) + size_of::<[Option<T>[TraitClause0]]>()), align_of::<[Option<T>[TraitClause0]]>()))),
+//     align: ? (guaranteed: at_least(align_of::<[Option<T>[TraitClause0]]>())),
+//     discriminator: none,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: ? (guaranteed: aligned(align_of::<[Option<T>[TraitClause0]]>())),
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+// layout of `SliceHolder<u16>[{built_in impl Sized for u16}]`:
+//     size: (slice_length * 4usize),
+//     align: 2usize,
+//     discriminator: _,
+//     inhabited: true,
+//     variants: [
+//         _: {
+//             offset of _0: 0,
+//             inhabited: true,
+//             tagger: [],
+//         },
+//     ],
+//     repr(Rust),
+
+// Full name: test_crate::use_holders
+fn use_holders<'_0, '_1>(_1: ArrayHolder<u8>[{built_in impl Sized for u8}], _2: NestedArrayHolder<bool>[{built_in impl Sized for bool}], _3: &'_0 SliceHolder<u16>[{built_in impl Sized for u16}], _4: DirectHolder<&'_1 u32>[{built_in impl Sized for &'_1 u32}])
+{
+    let mut _0: (); // return
+    let mut _1: ArrayHolder<u8>[{built_in impl Sized for u8}]; // arg #1
+    let mut _2: NestedArrayHolder<bool>[{built_in impl Sized for bool}]; // arg #2
+    let mut _3: &'1 SliceHolder<u16>[{built_in impl Sized for u16}]; // arg #3
+    let mut _4: DirectHolder<&'9 u32>[{built_in impl Sized for &'9 u32}]; // arg #4
+
+    storage_live(_0)
+    _0 = ()
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+
+
