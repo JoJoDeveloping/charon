@@ -1213,7 +1213,8 @@ impl DefId {
         let Some(def_id) = base.as_real_def_id() else {
             return &[];
         };
-        if let Some(ldid) = def_id.as_local() {
+        let is_local = def_id.is_local();
+        let attrs = if let Some(ldid) = def_id.as_local() {
             tcx.hir_attrs(tcx.local_def_id_to_hir_id(ldid))
         } else if matches!(
             base.kind,
@@ -1227,40 +1228,55 @@ impl DefId {
         ) {
             // Rustc doesn't store the attributes of these kinds of definitions in crate
             // metadata; asking for them panics.
-            &[]
+            return &[];
         } else {
-            let attrs = tcx.attrs_for_def(def_id);
+            tcx.attrs_for_def(def_id)
+        };
 
-            // Restore the attributes that aren't encoded in crate metadata.
-            let restored = if matches!(
+        // Restore attributes missing from HIR / crate metadata:
+        // - External `Fn`/`Static` definitions omit allocator flags, linkage, and target features
+        //   from crate metadata.
+        // - Closures and coroutines (both local and external) inherit target features from their
+        //   enclosing item in `codegen_fn_attrs`, which aren't present on their own HIR attrs.
+        // - Local associated functions (trait-impl methods) inherit `#[rustc_align(N)]` from
+        //   their trait method declaration in `codegen_fn_attrs`, which isn't in their HIR attrs.
+        let is_external_fn_or_static = !is_local
+            && matches!(
                 base.kind,
                 Fn(FnKind::TopLevel | FnKind::Assoc) | Static { .. }
-            ) {
-                use rustc_attr_ir::AttributeKind::*;
-                let codegen_attrs = tcx.codegen_fn_attrs(def_id);
-                let span = tcx.def_span(def_id);
+            );
+        let is_closure_like = matches!(base.kind, Closure | SyntheticCoroutineBody);
+        let is_local_assoc_fn = is_local && matches!(base.kind, Fn(FnKind::Assoc));
+        let restored = if is_external_fn_or_static || is_closure_like || is_local_assoc_fn {
+            use rustc_attr_ir::AttributeKind::*;
+            let codegen_attrs = tcx.codegen_fn_attrs(def_id);
+            let span = tcx.def_span(def_id);
 
-                // get the target features attributes
-                use rustc_middle::middle::codegen_fn_attrs::TargetFeatureKind;
-                let target_features = [
-                    (TargetFeatureKind::Enabled, false),
-                    (TargetFeatureKind::Forced, true),
-                ]
-                .into_iter()
-                .map(|(kind, was_forced)| TargetFeature {
-                    features: codegen_attrs
-                        .target_features
-                        .iter()
-                        .filter(|feature| feature.kind == kind)
-                        .map(|feature| (feature.name, span))
-                        .collect(),
-                    attr_span: span,
-                    was_forced,
-                })
-                .filter(
-                    |attr| !matches!(attr, TargetFeature { features, .. } if features.is_empty()),
-                );
+            // get the target features attributes
+            use rustc_middle::middle::codegen_fn_attrs::TargetFeatureKind;
+            let target_features = [
+                (TargetFeatureKind::Enabled, false),
+                (TargetFeatureKind::Forced, true),
+            ]
+            .into_iter()
+            .map(|(kind, was_forced)| TargetFeature {
+                features: codegen_attrs
+                    .target_features
+                    .iter()
+                    .filter(|feature| feature.kind == kind)
+                    .map(|feature| (feature.name, span))
+                    .collect(),
+                attr_span: span,
+                was_forced,
+            })
+            .filter(|attr| !matches!(attr, TargetFeature { features, .. } if features.is_empty()));
 
+            // get the alignment attribute (`#[rustc_align(N)]` / `#[rustc_align_static(N)]`)
+            let alignment = codegen_attrs
+                .alignment
+                .map(|align| RustcAlign { align, span });
+
+            if is_external_fn_or_static {
                 // get the allocator attributes
                 use rustc_middle::middle::codegen_fn_attrs::CodegenFnAttrFlags;
                 let allocator_flags = [
@@ -1282,18 +1298,64 @@ impl DefId {
                 allocator_flags
                     .chain(target_features)
                     .chain(linkage)
+                    .chain(alignment)
+                    .map(rustc_attr_ir::Attribute::Parsed)
+                    .collect_vec()
+            } else if is_closure_like {
+                target_features
                     .map(rustc_attr_ir::Attribute::Parsed)
                     .collect_vec()
             } else {
-                vec![]
-            };
-
-            if restored.is_empty() {
-                attrs
-            } else {
-                tcx.arena
-                    .alloc_from_iter(attrs.iter().cloned().chain(restored))
+                alignment
+                    .into_iter()
+                    .map(rustc_attr_ir::Attribute::Parsed)
+                    .collect_vec()
             }
+        } else {
+            vec![]
+        };
+
+        if restored.is_empty() {
+            attrs
+        } else {
+            let has_restored_tf = restored.iter().any(|a| {
+                matches!(
+                    a,
+                    rustc_attr_ir::Attribute::Parsed(
+                        rustc_attr_ir::AttributeKind::TargetFeature { .. }
+                    )
+                )
+            });
+            let has_restored_align = restored.iter().any(|a| {
+                matches!(
+                    a,
+                    rustc_attr_ir::Attribute::Parsed(
+                        rustc_attr_ir::AttributeKind::RustcAlign { .. }
+                    )
+                )
+            });
+            tcx.arena.alloc_from_iter(
+                attrs
+                    .iter()
+                    .filter(|a| {
+                        !(has_restored_tf
+                            && matches!(
+                                a,
+                                rustc_attr_ir::Attribute::Parsed(
+                                    rustc_attr_ir::AttributeKind::TargetFeature { .. }
+                                )
+                            ))
+                            && !(has_restored_align
+                                && matches!(
+                                    a,
+                                    rustc_attr_ir::Attribute::Parsed(
+                                        rustc_attr_ir::AttributeKind::RustcAlign { .. }
+                                    )
+                                ))
+                    })
+                    .cloned()
+                    .chain(restored),
+            )
         }
     }
 }

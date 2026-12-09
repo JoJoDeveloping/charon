@@ -28,9 +28,19 @@ impl UllbcPass for Transform {
     fn transform_body(&self, _ctx: &mut TransformCtx, body: &mut ullbc_ast::ExprBody) {
         for block in &mut body.body {
             if is_trivial_drop(&block.terminator)
-                && let TerminatorKind::Drop { target, .. } = &block.terminator.kind
+                && let TerminatorKind::Drop { place, target, .. } = &block.terminator.kind
             {
-                block.terminator.kind = TerminatorKind::Goto { target: *target };
+                let target = *target;
+                // Preserve place evaluation (e.g. deref/field-offset/indexing UB) on projected
+                // places, matching `translate_bodies.rs`'s `PlaceMention` handling.
+                if !place.is_local() {
+                    let span = block.terminator.span;
+                    block.statements.push(Statement::new(
+                        span,
+                        StatementKind::PlaceMention(place.clone()),
+                    ));
+                }
+                block.terminator.kind = TerminatorKind::Goto { target };
             }
         }
     }

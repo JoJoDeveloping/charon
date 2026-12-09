@@ -79,6 +79,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Trait<bool>))
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return

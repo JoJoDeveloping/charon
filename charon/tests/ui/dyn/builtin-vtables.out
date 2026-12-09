@@ -143,6 +143,7 @@ unsafe fn {impl FnOnce<(u32,)> for some_fn}::{vtable_drop_shim}<'_0>(dyn_self: &
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut some_fn>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -212,6 +213,7 @@ unsafe fn {impl FnMut<(u32,)> for some_fn}::{vtable_drop_shim}<'_0>(dyn_self: &'
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut some_fn>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -280,6 +282,7 @@ unsafe fn {impl Fn<(u32,)> for some_fn}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut some_fn>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -368,6 +371,7 @@ where
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut generic_fn<T>[TraitClause0]>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -450,6 +454,7 @@ where
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut generic_fn<T>[TraitClause0]>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -533,6 +538,7 @@ where
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut generic_fn<T>[TraitClause0]>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -616,6 +622,7 @@ unsafe fn impl_Fn_tuple_for_closure::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut 
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut {closure}>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -672,6 +679,7 @@ unsafe fn impl_FnOnce_tuple_for_closure::{vtable_drop_shim}<'_0>(dyn_self: &'_0 
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut {closure}>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -757,6 +765,7 @@ unsafe fn impl_FnMut_tuple_for_closure::{vtable_drop_shim}<'_0>(dyn_self: &'_0 m
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut {closure}>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return

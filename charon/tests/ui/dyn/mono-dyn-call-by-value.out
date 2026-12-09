@@ -155,6 +155,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn T))
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut ()>(move dyn_self)
+    _ = (*target_self)
     return
 }
 

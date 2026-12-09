@@ -221,6 +221,7 @@ unsafe fn impl_Super_i32_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dy
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -289,6 +290,7 @@ unsafe fn impl_Checkable_i32_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -477,6 +479,7 @@ where
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -737,6 +740,7 @@ unsafe fn impl_BaseOn_i32_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (d
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -826,6 +830,7 @@ unsafe fn impl_BaseOn_i64_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (d
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -853,6 +858,7 @@ unsafe fn impl_Both32And64_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -1013,6 +1019,7 @@ unsafe fn impl_LifetimeTrait_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return

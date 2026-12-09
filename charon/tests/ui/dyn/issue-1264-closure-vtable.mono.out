@@ -236,6 +236,7 @@ unsafe fn {impl FnOnce<()> for test_crate::wrap::{closure}::<u32>}::{vtable_drop
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut test_crate::wrap::{closure}::<u32>>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -333,6 +334,7 @@ unsafe fn {impl FnOnce<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable_d
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_1 mut test_crate::main::{closure#3}>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -436,6 +438,7 @@ unsafe fn {impl FnMut<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable_dr
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_1 mut test_crate::main::{closure#3}>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -477,6 +480,7 @@ unsafe fn {impl Fn<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable_drop_
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_1 mut test_crate::main::{closure#3}>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -634,6 +638,7 @@ unsafe fn {impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_1 mut test_crate::main::{closure#1}<'_0>>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -753,6 +758,7 @@ unsafe fn {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_d
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_1 mut test_crate::main::{closure#1}<'_0>>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -794,6 +800,7 @@ unsafe fn {impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_1 mut test_crate::main::{closure#1}<'_0>>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -863,6 +870,7 @@ unsafe fn {impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable_drop_sh
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut test_crate::main::{closure}>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -974,6 +982,7 @@ unsafe fn {impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shi
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut test_crate::main::{closure}>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -1015,6 +1024,7 @@ unsafe fn {impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut test_crate::main::{closure}>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return

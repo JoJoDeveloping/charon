@@ -132,6 +132,7 @@ where
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return

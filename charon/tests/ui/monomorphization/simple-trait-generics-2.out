@@ -82,6 +82,7 @@ unsafe fn impl_Trait_bool_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (d
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -139,6 +140,7 @@ unsafe fn impl_Trait_usize_for_u32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut u32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return

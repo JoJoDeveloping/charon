@@ -143,7 +143,10 @@ impl<'tcx> TransItemSource<'tcx> {
         self.def_id().as_derived().is_none()
             || matches!(
                 self.def_id().base,
-                front::DefIdBase::DerivedItem(_, front::DerivedItemKind::Initializer)
+                front::DefIdBase::DerivedItem(
+                    _,
+                    front::DerivedItemKind::Initializer | front::DerivedItemKind::ClosureAsFnCast
+                )
             )
             || (matches!(
                 self.def_id().as_derived(),
@@ -151,7 +154,7 @@ impl<'tcx> TransItemSource<'tcx> {
                     if decl.kind == front::DefKind::Fn(front::FnKind::Assoc)
             ) && matches!(
                 self.def_id().peel_derived().as_derived(),
-                Some(front::DerivedItemKind::FnImpl(_))
+                Some(front::DerivedItemKind::FnImpl(_) | front::DerivedItemKind::CoroutineImpl)
             ))
     }
 

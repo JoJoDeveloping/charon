@@ -1435,9 +1435,11 @@ unsafe fn safe_call_target_feature_fn_with_implied_feature()
     return
 }
 
+#[target_feature(enable = "avx")]
 struct test_crate::safe_call_target_feature_fn_in_closure::{closure} {}
 
 // Full name: test_crate::safe_call_target_feature_fn_in_closure::{impl Fn<()> for test_crate::safe_call_target_feature_fn_in_closure::{closure}}::call
+#[target_feature(enable = "avx")]
 extern "rust-call" fn {impl Fn<()> for test_crate::safe_call_target_feature_fn_in_closure::{closure}}::call<'_0>(_1: &'_0 test_crate::safe_call_target_feature_fn_in_closure::{closure}, tupled_args: ())
 {
     let mut _0: (); // return

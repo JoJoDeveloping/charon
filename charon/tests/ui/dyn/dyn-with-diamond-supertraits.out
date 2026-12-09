@@ -191,6 +191,7 @@ unsafe fn impl_Super_i32_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dy
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -257,6 +258,7 @@ unsafe fn impl_Internal_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -324,6 +326,7 @@ unsafe fn impl_Left_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Lef
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -434,6 +437,7 @@ unsafe fn impl_Right_i32_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dy
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -516,6 +520,7 @@ unsafe fn impl_Join_i32_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut i32>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return

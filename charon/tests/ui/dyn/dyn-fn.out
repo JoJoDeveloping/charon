@@ -158,6 +158,7 @@ where
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_1 mut {closure}>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return

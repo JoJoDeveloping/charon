@@ -1,0 +1,313 @@
+# Final LLBC before serialization:
+
+// Full name: core::future::ResumeTy
+#[lang_item(ResumeTy)]
+pub opaque type ResumeTy
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::panicking::panic_const::panic_const_async_fn_resumed
+#[track_caller]
+#[lang_item(PanicAsyncFnResumed)]
+pub fn panic_const_async_fn_resumed() -> !
+= <opaque>
+
+// Full name: core::pin::Pin
+#[fundamental]
+#[lang_item(Pin)]
+pub opaque type Pin<Ptr>
+where
+    TraitClause0: (Ptr: Sized),
+
+// Full name: core::ptr::non_null::NonNull
+#[rustc_nonnull_optimization_guaranteed]
+#[lang_item(NonNull)]
+pub opaque type NonNull<T>
+
+// Full name: core::task::poll::Poll
+#[lang_item(Poll)]
+pub enum Poll<T>
+where
+    TraitClause0: (T: Sized),
+{
+    Ready { _0: T },
+    Pending,
+}
+
+// Full name: core::task::wake::Context
+#[lang_item(Context)]
+pub opaque type Context<mut 'a>
+
+struct () {}
+
+#[target_feature(enable = "avx2")]
+struct test_crate::make_closure::{closure} {}
+
+// Full name: test_crate::make_closure
+#[target_feature(enable = "avx2")]
+pub unsafe fn make_closure() -> test_crate::make_closure::{closure}
+{
+    let mut _0: test_crate::make_closure::{closure}; // return
+
+    storage_live(_0)
+    _0 = test_crate::make_closure::{closure} {  }
+    return
+}
+
+// Full name: test_crate::make_closure::{impl Fn<()> for test_crate::make_closure::{closure}}::call
+#[target_feature(enable = "avx2")]
+extern "rust-call" fn {impl Fn<()> for test_crate::make_closure::{closure}}::call<'_0>(_1: &'_0 test_crate::make_closure::{closure}, tupled_args: ()) -> u32
+{
+    let mut _0: u32; // return
+    let mut _1: &'1 test_crate::make_closure::{closure}; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = const 42u32
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+#[target_feature(enable = "avx2")]
+struct test_crate::make_fn_ptr::{closure} {}
+
+// Full name: test_crate::make_fn_ptr::{impl Fn<()> for test_crate::make_fn_ptr::{closure}}::call
+#[target_feature(enable = "avx2")]
+extern "rust-call" fn {impl Fn<()> for test_crate::make_fn_ptr::{closure}}::call<'_0>(_1: &'_0 test_crate::make_fn_ptr::{closure}, tupled_args: ()) -> u32
+{
+    let mut _0: u32; // return
+    let mut _1: &'1 test_crate::make_fn_ptr::{closure}; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = const 42u32
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::make_fn_ptr::{impl FnMut<()> for test_crate::make_fn_ptr::{closure}}::call_mut
+#[target_feature(enable = "avx2")]
+extern "rust-call" fn {impl FnMut<()> for test_crate::make_fn_ptr::{closure}}::call_mut<'_0>(state: &'_0 mut test_crate::make_fn_ptr::{closure}, args: ()) -> u32
+{
+    let mut _0: u32; // return
+    let mut state: &'_0 mut test_crate::make_fn_ptr::{closure}; // arg #1
+    let mut args: (); // arg #2
+    let mut _3: &'0 test_crate::make_fn_ptr::{closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &(*state)
+    _0 = {impl Fn<()> for test_crate::make_fn_ptr::{closure}}::call<'2>(move _3, move args)
+    ↳⚡ storage_dead(_3)
+        storage_dead(args)
+        storage_dead(state)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(args)
+    storage_dead(state)
+    return
+}
+
+// Full name: test_crate::make_fn_ptr::{impl FnOnce<()> for test_crate::make_fn_ptr::{closure}}::call_once
+#[target_feature(enable = "avx2")]
+extern "rust-call" fn {impl FnOnce<()> for test_crate::make_fn_ptr::{closure}}::call_once(_1: test_crate::make_fn_ptr::{closure}, _2: ()) -> u32
+{
+    let mut _0: u32; // return
+    let mut _1: test_crate::make_fn_ptr::{closure}; // arg #1
+    let _2: (); // arg #2
+    let _3: &'1 mut test_crate::make_fn_ptr::{closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &mut _1
+    _0 = {impl FnMut<()> for test_crate::make_fn_ptr::{closure}}::call_mut<'5>(move _3, move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::make_fn_ptr::{closure}::{as_fn}
+#[target_feature(enable = "avx2")]
+fn {as_fn}() -> u32
+{
+    let mut _0: u32; // return
+    let mut args: (); // local
+    let mut state: test_crate::make_fn_ptr::{closure}; // local
+
+    storage_live(_0)
+    storage_live(args)
+    storage_live(state)
+    args = ()
+    state = test_crate::make_fn_ptr::{closure} {  }
+    _0 = {impl FnOnce<()> for test_crate::make_fn_ptr::{closure}}::call_once(move state, move args)
+    ↳⚡ storage_dead(state)
+        storage_dead(args)
+        unwind_continue
+    storage_dead(state)
+    storage_dead(args)
+    return
+}
+
+// Full name: test_crate::make_fn_ptr
+#[target_feature(enable = "avx2")]
+pub unsafe fn make_fn_ptr() -> fn() -> u32
+{
+    let mut _0: fn() -> u32; // return
+    let mut _1: test_crate::make_fn_ptr::{closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(_1)
+    _1 = test_crate::make_fn_ptr::{closure} {  }
+    _0 = fn_def_to_fn_ptr(const {as_fn})
+    storage_dead(_1)
+    return
+}
+
+#[target_feature(enable = "avx2")]
+struct test_crate::make_nested_closure::{closure}::{closure} {}
+
+#[target_feature(enable = "avx2")]
+struct test_crate::make_nested_closure::{closure} {}
+
+// Full name: test_crate::make_nested_closure::{impl Fn<()> for test_crate::make_nested_closure::{closure}}::call
+#[target_feature(enable = "avx2")]
+extern "rust-call" fn {impl Fn<()> for test_crate::make_nested_closure::{closure}}::call<'_0>(_1: &'_0 test_crate::make_nested_closure::{closure}, tupled_args: ()) -> test_crate::make_nested_closure::{closure}::{closure}
+{
+    let mut _0: test_crate::make_nested_closure::{closure}::{closure}; // return
+    let mut _1: &'1 test_crate::make_nested_closure::{closure}; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = test_crate::make_nested_closure::{closure}::{closure} {  }
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::make_nested_closure
+#[target_feature(enable = "avx2")]
+pub unsafe fn make_nested_closure() -> test_crate::make_nested_closure::{closure}::{closure}
+{
+    let mut _0: test_crate::make_nested_closure::{closure}::{closure}; // return
+    let f: test_crate::make_nested_closure::{closure}; // local
+    let mut _2: &'1 test_crate::make_nested_closure::{closure}; // anonymous local
+    let mut _3: (); // anonymous local
+
+    storage_live(_0)
+    storage_live(f)
+    f = test_crate::make_nested_closure::{closure} {  }
+    storage_live(_2)
+    _2 = &f
+    storage_live(_3)
+    _3 = ()
+    _0 = {impl Fn<()> for test_crate::make_nested_closure::{closure}}::call<'5>(move _2, move _3)
+    ↳⚡ unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(f)
+    return
+}
+
+// Full name: test_crate::make_nested_closure::{closure}::{impl Fn<()> for test_crate::make_nested_closure::{closure}::{closure}}::call
+#[target_feature(enable = "avx2")]
+extern "rust-call" fn {impl Fn<()> for test_crate::make_nested_closure::{closure}::{closure}}::call<'_0>(_1: &'_0 test_crate::make_nested_closure::{closure}::{closure}, tupled_args: ()) -> u32
+{
+    let mut _0: u32; // return
+    let mut _1: &'1 test_crate::make_nested_closure::{closure}::{closure}; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = const 42u32
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::make_async::{async}
+#[target_feature(enable = "avx2")]
+enum {async} {
+    Unresumed,
+    Returned,
+    Panicked,
+}
+
+// Full name: test_crate::make_async
+#[target_feature(enable = "avx2")]
+pub unsafe fn make_async() -> {async}
+{
+    let mut _0: {async}; // return
+
+    storage_live(_0)
+    _0 = {async}::Unresumed {  }
+    return
+}
+
+// Full name: test_crate::make_async::{impl Future for {async}}::poll
+#[target_feature(enable = "avx2")]
+fn poll<'_0, '_1, '_2>(_1: Pin<&'_0 mut {async}>[{built_in impl Sized for &'_0 mut {async}}], _2: &'_1 mut Context<'_2>) -> Poll<u32>[{built_in impl Sized for u32}]
+where
+    Outlives0: ('_2: '_1),
+{
+    let mut _0: Poll<u32>[{built_in impl Sized for u32}]; // return
+    let mut _1: Pin<&'8 mut {async}>[{built_in impl Sized for &'8 mut {async}}]; // arg #1
+    let mut _2: &'15 mut Context<'16>; // arg #2
+    let mut _3: u32; // anonymous local
+    let mut _4: &'17 mut {async}; // anonymous local
+    let mut _task_context: ResumeTy; // local
+    let mut _6: NonNull<Context<'19>>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_task_context)
+    storage_live(_6)
+    _6 = transmute<NonNull<Context<'20>>>(move _2)
+    _task_context = ResumeTy { 0: move _6 }
+    _4 = read _1.0
+    match (*_4) {
+        {async}::Unresumed => {
+        },
+        {async}::Returned => {
+            loop {
+                assert(const false == true) (resumed_after_return) else panic(panic_const_async_fn_resumed())
+                ↳⚡ unwind_continue
+                continue 0
+            }
+        },
+        _ => {
+            undefined_behavior
+        },
+    }
+    _3 = const 42u32
+    _0 = Poll::Ready { _0: move _3 }
+    @discriminant((*_4)) = 1
+    storage_dead(_6)
+    storage_dead(_task_context)
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+
+

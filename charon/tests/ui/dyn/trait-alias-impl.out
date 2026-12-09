@@ -48,6 +48,7 @@ where
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_2 mut ()>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return
@@ -189,6 +190,7 @@ unsafe fn impl_Sub_for_unit::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Sub
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut ()>(move dyn_self)
+    _ = (*target_self)
     storage_dead(target_self)
     storage_dead(dyn_self)
     return

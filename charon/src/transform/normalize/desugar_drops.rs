@@ -33,6 +33,12 @@ impl<'a> UllbcStatementTransformCtx<'a> {
         {
             // check if this drop is noop
             if is_noop_destruct(fn_ptr) {
+                if !place.is_local() {
+                    self.statements.push(Statement::new(
+                        self.span,
+                        StatementKind::PlaceMention(place.clone()),
+                    ));
+                }
                 term.kind = TerminatorKind::Goto { target: *target };
                 return;
             }
